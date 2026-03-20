@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -26,17 +25,18 @@ export function NumberInput({
   onChange,
   step = 1000,
   min = 0,
-  max = 10000000000, // По умолчанию 10 млрд
+  max = 10000000000,
   suffix = "₽",
   error,
   tooltip,
   className,
+  id,
   allowDecimals = true,
   ...props
 }: NumberInputProps) {
   const [localError, setLocalError] = React.useState<string | null>(null);
+  const inputId = id || React.useId();
 
-  // Форматирование для отображения: 1 000 000
   const formatDisplay = (val: number) => {
     if (isNaN(val)) return '0';
     return new Intl.NumberFormat('ru-RU', {
@@ -47,8 +47,6 @@ export function NumberInput({
 
   const validateAndChange = (val: number) => {
     let cleanVal = val;
-    
-    // 1. Ограничение на отрицательные числа
     if (cleanVal < min) {
       cleanVal = min;
       setLocalError(`Минимальное значение: ${min}`);
@@ -60,13 +58,11 @@ export function NumberInput({
       setLocalError(null);
     }
 
-    // 2. Ограничение знаков после запятой
     if (allowDecimals) {
       cleanVal = Math.round(cleanVal * 100) / 100;
     } else {
       cleanVal = Math.floor(cleanVal);
     }
-
     onChange(cleanVal);
   };
 
@@ -76,7 +72,6 @@ export function NumberInput({
       onChange(0);
       return;
     }
-    
     const numValue = parseFloat(rawValue);
     if (!isNaN(numValue)) {
       validateAndChange(numValue);
@@ -93,14 +88,16 @@ export function NumberInput({
     <div className="w-full space-y-1.5">
       {label && (
         <div className="flex items-center gap-2 ml-1">
-          <label className="text-sm font-semibold text-slate-700">
+          <label htmlFor={inputId} className="text-sm font-semibold text-slate-700 cursor-pointer">
             {label}
           </label>
           {tooltip && (
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Info className="h-3.5 w-3.5 text-slate-300 hover:text-primary transition-colors cursor-help" />
+                  <button type="button" aria-label={`Пояснение к полю ${label}`} className="focus-visible:ring-primary/50 rounded-full">
+                    <Info className="h-3.5 w-3.5 text-slate-300 hover:text-primary transition-colors" />
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-[200px] text-[10px] leading-relaxed">
                   {tooltip}
@@ -118,11 +115,13 @@ export function NumberInput({
           className="absolute left-1 h-9 w-9 rounded-lg border-none hover:bg-slate-100"
           onClick={decrement}
           disabled={value <= min}
+          aria-label={`Уменьшить значение на ${step}`}
         >
           <Minus className="h-4 w-4" />
         </Button>
         
         <input
+          id={inputId}
           type="text"
           value={formatDisplay(value)}
           onChange={handleInputChange}
@@ -132,10 +131,11 @@ export function NumberInput({
             isWarning && "border-amber-400 focus-visible:ring-amber-200",
             className
           )}
+          aria-invalid={hasError && !isWarning}
           {...props}
         />
 
-        <div className="absolute right-12 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400 pointer-events-none">
+        <div className="absolute right-12 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400 pointer-events-none" aria-hidden="true">
           {suffix}
         </div>
 
@@ -146,17 +146,21 @@ export function NumberInput({
           className="absolute right-1 h-9 w-9 rounded-lg border-none hover:bg-slate-100"
           onClick={increment}
           disabled={value >= max}
+          aria-label={`Увеличить значение на ${step}`}
         >
           <Plus className="h-4 w-4" />
         </Button>
       </div>
       
       {hasError && (
-        <div className={cn(
-          "flex items-center gap-1.5 text-[10px] font-bold uppercase ml-1 mt-1",
-          isWarning ? "text-amber-600" : "text-destructive"
-        )}>
-          {isWarning ? <AlertTriangle className="h-3 w-3" /> : null}
+        <div 
+          className={cn(
+            "flex items-center gap-1.5 text-[10px] font-bold uppercase ml-1 mt-1",
+            isWarning ? "text-amber-700" : "text-destructive"
+          )}
+          role={isWarning ? undefined : "alert"}
+        >
+          {isWarning ? <AlertTriangle className="h-3 w-3" aria-hidden="true" /> : null}
           {error || localError}
         </div>
       )}

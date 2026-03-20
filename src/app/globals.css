@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --primary: 221 83% 53%;
+    --primary: 221 83% 45%; /* Немного темнее для лучшего контраста */
     --primary-foreground: 0 0% 100%;
     
     --background: 208 33% 95%;
@@ -15,50 +15,54 @@
     --popover: 0 0% 100%;
     --popover-foreground: 221 50% 10%;
     
-    --accent: 161 84% 39%;
+    --accent: 161 84% 30%; /* Темнее для контраста */
     --accent-foreground: 0 0% 100%;
     
     --muted: 221 20% 90%;
-    --muted-foreground: 221 15% 40%;
+    --muted-foreground: 221 15% 35%; /* Темнее для контраста */
     
     --secondary: 221 30% 92%;
     --secondary-foreground: 221 50% 15%;
     
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 84.2% 50%; /* Темнее для контраста */
     --destructive-foreground: 0 0% 98%;
     
-    --border: 221 20% 85%;
-    --input: 221 20% 85%;
-    --ring: 221 83% 53%;
+    --border: 221 20% 80%;
+    --input: 221 20% 80%;
+    --ring: 221 83% 45%;
     
     --radius: 1rem;
 
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 221 50% 20%;
-    --sidebar-primary: 221 83% 53%;
+    --sidebar-primary: 221 83% 45%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 221 40% 96%;
-    --sidebar-accent-foreground: 221 83% 30%;
-    --sidebar-border: 221 20% 92%;
-    --sidebar-ring: 221 83% 53%;
+    --sidebar-accent-foreground: 221 83% 25%;
+    --sidebar-border: 221 20% 90%;
+    --sidebar-ring: 221 83% 45%;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border outline-offset-2;
   }
+  
+  /* Улучшенный фокус для доступности */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
   body {
     @apply bg-background text-foreground font-body antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
   
-  /* Плавный скролл */
   html {
     scroll-behavior: smooth;
   }
 
-  /* Стилизация полосы прокрутки */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -71,7 +75,6 @@
   }
 }
 
-/* Кастомные анимации для чисел */
 @keyframes countUp {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -81,7 +84,6 @@
   animation: countUp 0.5s ease-out forwards;
 }
 
-/* Улучшение переходов для Sidebar */
 [data-sidebar="sidebar"] {
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
