@@ -1,10 +1,11 @@
+
 "use client";
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { BarChart3, CheckCircle2, Info } from 'lucide-react';
+import { BarChart3, CheckCircle2, Info, Landmark } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { IPCalculationResult } from '@/types/calculations';
 
@@ -15,13 +16,14 @@ interface IPResultPanelProps {
 export function IPResultPanel({ results }: IPResultPanelProps) {
   if (!results) return null;
 
-  const Row = ({ label, value, hint, isTotal = false, isNegative = false, isFinal = false }: {
+  const Row = ({ label, value, hint, isTotal = false, isNegative = false, isFinal = false, formula }: {
     label: string;
     value: number;
     hint: string;
     isTotal?: boolean;
     isNegative?: boolean;
     isFinal?: boolean;
+    formula?: string;
   }) => (
     <div className={cn(
       "flex justify-between items-center group transition-all duration-300",
@@ -40,8 +42,15 @@ export function IPResultPanel({ results }: IPResultPanelProps) {
             <TooltipTrigger asChild>
               <Info className="h-3.5 w-3.5 text-slate-300 hover:text-primary cursor-help transition-colors" />
             </TooltipTrigger>
-            <TooltipContent className="max-w-[200px] text-xs leading-relaxed">
-              {hint}
+            <TooltipContent className="max-w-[240px] text-[10px] leading-relaxed p-4 space-y-2">
+              <p className="font-bold border-b pb-1">Что это?</p>
+              <p>{hint}</p>
+              {formula && (
+                <div className="mt-2 bg-slate-100 p-2 rounded font-mono text-[9px] text-primary">
+                  <p className="font-black mb-1">Формула:</p>
+                  {formula}
+                </div>
+              )}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -77,22 +86,26 @@ export function IPResultPanel({ results }: IPResultPanelProps) {
               label="Доходы за год" 
               value={results.totalIncome} 
               hint="Суммарная выручка ИП за все отчетные периоды (кварталы) текущего года." 
+              formula="Σ(Выручка Q1..Q4)"
             />
             <Row 
               label="Налоговая база" 
               value={results.taxBase} 
               hint="Сумма, с которой исчисляется налог. На УСН 6% это весь доход, на УСН 15% — доходы за вычетом расходов." 
+              formula={results.totalExpenses > 0 ? "Доходы - Расходы" : "Весь доход"}
             />
             <Row 
               label="Начисленный налог" 
               value={results.calculatedTax} 
               hint="Сумма налога, рассчитанная по ставке до применения налоговых вычетов." 
+              formula="База × Ставка %"
             />
             {results.taxDeduction > 0 && (
               <Row 
                 label="Вычет (взносы)" 
                 value={results.taxDeduction} 
                 hint="Сумма страховых взносов, на которую можно законно уменьшить налог (до 100% для ИП без сотрудников)." 
+                formula="min(Налог, Взносы)"
                 isNegative 
               />
             )}
@@ -101,6 +114,7 @@ export function IPResultPanel({ results }: IPResultPanelProps) {
                 label="Налог к уплате" 
                 value={results.taxToPay} 
                 hint="Итоговая сумма налога УСН, подлежащая перечислению в бюджет за текущий год." 
+                formula="Налог - Вычет"
                 isTotal 
                 isFinal 
               />
@@ -118,16 +132,19 @@ export function IPResultPanel({ results }: IPResultPanelProps) {
               label="Фиксированные" 
               value={results.fixedContributions} 
               hint="Обязательный ежегодный платеж за себя на пенсионное и медицинское страхование (53 658 ₽ в 2025 году)." 
+              formula="Установлено законом (ФЗ №..)"
             />
             <Row 
               label="1% сверх 300 000" 
               value={results.additionalPension} 
               hint="Дополнительный пенсионный взнос, который платится с доходов, превышающих лимит в 300 000 ₽." 
+              formula="(Доход - 300к) × 1%"
             />
             <Row 
               label="Итого взносов" 
               value={results.totalContributions} 
               hint="Общая сумма страховых взносов ИП за год (фиксированные + 1%)." 
+              formula="Фикс + 1%"
               isTotal 
             />
           </div>
@@ -159,8 +176,11 @@ export function IPResultPanel({ results }: IPResultPanelProps) {
                 </p>
               </div>
               <div className="space-y-1 text-right">
-                <p className="text-[10px] text-white/40 font-bold uppercase">Налоговая нагрузка</p>
-                <p className="text-sm font-bold text-white/80">{(results.effectiveRate).toFixed(2)}%</p>
+                <div className="flex items-center justify-end gap-1 text-[10px] text-white/40 font-bold uppercase">
+                  <Landmark className="h-3 w-3" />
+                  <span>ЕНС 2025</span>
+                </div>
+                <p className="text-sm font-bold text-white/80">Оплата через ЕНП</p>
               </div>
             </div>
           </div>

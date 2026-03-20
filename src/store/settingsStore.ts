@@ -61,11 +61,13 @@ interface SettingsState {
   settings: AppSettings;
   isDirty: boolean;
   lastSavedAt: string | null;
+  hasSeenOnboarding: boolean;
   updateProfile: (profile: Partial<BusinessProfile>) => void;
   updateTracking: (tracking: QuarterData[]) => void;
   updateSettings: (settings: Partial<AppSettings>) => void;
   updateTaxRates: (rates: Partial<TaxRates>) => void;
   markAsSaved: () => void;
+  setHasSeenOnboarding: (val: boolean) => void;
   resetToDefaults: () => void;
   importFullState: (data: { profile: BusinessProfile; tracking: QuarterData[]; settings: AppSettings }) => void;
 }
@@ -78,6 +80,7 @@ export const useSettingsStore = create<SettingsState>()(
       settings: DEFAULT_SETTINGS,
       isDirty: false,
       lastSavedAt: new Date().toISOString(),
+      hasSeenOnboarding: false,
       updateProfile: (newProfile) => set((state) => ({ 
         profile: { ...state.profile, ...newProfile },
         isDirty: true
@@ -98,11 +101,13 @@ export const useSettingsStore = create<SettingsState>()(
         isDirty: false, 
         lastSavedAt: new Date().toISOString() 
       }),
+      setHasSeenOnboarding: (val) => set({ hasSeenOnboarding: val }),
       resetToDefaults: () => set({
         profile: DEFAULT_PROFILE,
         tracking: [],
         settings: DEFAULT_SETTINGS,
         isDirty: false,
+        hasSeenOnboarding: false,
         lastSavedAt: new Date().toISOString()
       }),
       importFullState: (data) => set({
@@ -121,6 +126,7 @@ export const useSettingsStore = create<SettingsState>()(
         tracking: state.tracking,
         settings: state.settings,
         lastSavedAt: state.lastSavedAt,
+        hasSeenOnboarding: state.hasSeenOnboarding,
       }),
     }
   )

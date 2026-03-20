@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect } from 'react';
@@ -7,6 +8,7 @@ import { AppHeader } from './AppHeader';
 import { useStore } from '@/lib/store';
 import { useToast } from '@/hooks/use-toast';
 import { usePathname } from 'next/navigation';
+import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { isDirty, markAsSaved } = useStore();
@@ -92,6 +94,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </footer>
         </SidebarInset>
       </div>
+      <OnboardingFlow />
     </SidebarProvider>
   );
 }

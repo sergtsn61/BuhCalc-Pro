@@ -1,9 +1,11 @@
+
 "use client";
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, Info } from "lucide-react";
 import { Button } from "./button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
 
 interface NumberInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
   label?: string;
@@ -14,6 +16,7 @@ interface NumberInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEleme
   max?: number;
   suffix?: string;
   error?: string;
+  tooltip?: string;
 }
 
 export function NumberInput({
@@ -25,6 +28,7 @@ export function NumberInput({
   max,
   suffix = "₽",
   error,
+  tooltip,
   className,
   ...props
 }: NumberInputProps) {
@@ -57,9 +61,23 @@ export function NumberInput({
   return (
     <div className="w-full space-y-1.5">
       {label && (
-        <label className="text-sm font-semibold text-slate-700 ml-1">
-          {label}
-        </label>
+        <div className="flex items-center gap-2 ml-1">
+          <label className="text-sm font-semibold text-slate-700">
+            {label}
+          </label>
+          {tooltip && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-3.5 w-3.5 text-slate-300 hover:text-primary transition-colors cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent className="max-w-[200px] text-[10px] leading-relaxed">
+                  {tooltip}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+        </div>
       )}
       <div className="relative flex items-center">
         <Button
