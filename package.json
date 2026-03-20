@@ -43,6 +43,7 @@
     "file-saver": "^2.0.5",
     "firebase": "^11.9.1",
     "genkit": "^1.28.0",
+    "genkitx-ollama": "^0.1.5",
     "jspdf": "^2.5.1",
     "jspdf-autotable": "^3.8.2",
     "lucide-react": "^0.475.0",

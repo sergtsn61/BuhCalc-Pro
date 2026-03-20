@@ -1,11 +1,10 @@
-
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import { aiTaxClarificationAssistant } from '@/ai/flows/ai-tax-clarification-assistant';
 import { cn } from '@/lib/utils';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { 
@@ -15,10 +14,12 @@ import {
   Sparkles, 
   RefreshCcw,
   BookOpen,
-  Info
+  Info,
+  Settings2
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import Link from 'next/link';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -26,7 +27,7 @@ interface Message {
 }
 
 export default function AssistantPage() {
-  const { profile, isLoaded } = useStore();
+  const { profile, settings, isLoaded } = useStore();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -49,6 +50,7 @@ export default function AssistantPage() {
     try {
       const response = await aiTaxClarificationAssistant({
         question: input,
+        aiConfig: settings.ai,
         businessProfile: {
           legalEntityType: profile.legalEntityType as any,
           inn: profile.inn,
@@ -65,7 +67,11 @@ export default function AssistantPage() {
 
       setMessages(prev => [...prev, { role: 'assistant', content: response.explanation }]);
     } catch (error) {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Извините, произошла ошибка при обработке вашего запроса. Попробуйте еще раз.' }]);
+      console.error(error);
+      setMessages(prev => [...prev, { 
+        role: 'assistant', 
+        content: `Ошибка: ${settings.ai.provider === 'ollama' ? 'Не удалось подключиться к Ollama. Проверьте запущен ли сервер на ' + settings.ai.ollamaBaseUrl : 'Произошла ошибка при обращении к облачной модели.'}` 
+      }]);
     } finally {
       setIsLoading(false);
     }
@@ -75,9 +81,16 @@ export default function AssistantPage() {
 
   return (
     <div className="max-w-4xl mx-auto flex flex-col h-[calc(100vh-12rem)]">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold tracking-tight">AI Помощник по налогам</h1>
-        <p className="text-muted-foreground">Задавайте вопросы о налогах, терминах или особенностях вашего режима.</p>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">AI Помощник</h1>
+          <p className="text-muted-foreground">Задавайте вопросы о налогах. Используется: <Badge variant="outline" className="ml-1 text-primary">{settings.ai.provider === 'ollama' ? `Ollama (${settings.ai.model})` : settings.ai.model}</Badge></p>
+        </div>
+        <Button variant="ghost" size="sm" asChild className="rounded-xl border-slate-200 border">
+          <Link href="/settings?tab=ai">
+            <Settings2 className="h-4 w-4 mr-2" /> Настроить AI
+          </Link>
+        </Button>
       </div>
 
       <Card className="flex-1 flex flex-col shadow-2xl border-none overflow-hidden rounded-3xl">
@@ -89,7 +102,7 @@ export default function AssistantPage() {
             <div>
               <CardTitle className="text-base">Интеллектуальный ассистент</CardTitle>
               <div className="flex gap-2 mt-1">
-                 <Badge variant="outline" className="text-[10px] py-0 border-primary/20 text-primary">База знаний РФ 2024</Badge>
+                 <Badge variant="outline" className="text-[10px] py-0 border-primary/20 text-primary">База знаний РФ 2025</Badge>
                  <Badge variant="outline" className="text-[10px] py-0 border-accent/20 text-accent">Контекстный анализ</Badge>
               </div>
             </div>
@@ -110,7 +123,7 @@ export default function AssistantPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-lg">
                   {[
                     "Как уменьшить налог на взносы?",
-                    "Льготы для IT-компаний в 2024",
+                    "Льготы для IT-компаний в 2025",
                     "Что такое вычет по НДС?",
                     "Сроки сдачи отчетности за год"
                   ].map((suggestion, i) => (
@@ -141,7 +154,7 @@ export default function AssistantPage() {
                   </div>
                   <div className={cn(
                     "max-w-[80%] p-4 rounded-2xl shadow-sm text-sm leading-relaxed",
-                    m.role === 'user' ? "bg-primary/10 text-primary-foreground text-foreground border border-primary/20" : "bg-card border border-border"
+                    m.role === 'user' ? "bg-primary/10 text-foreground border border-primary/20" : "bg-card border border-border"
                   )}>
                     {m.content}
                   </div>

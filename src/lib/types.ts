@@ -57,6 +57,16 @@ export interface TaxRates {
   ipPensionMax: number;
 }
 
+export interface AiSettings {
+  provider: 'google' | 'ollama';
+  ollamaBaseUrl: string;
+  model: string;
+  systemPrompt: string;
+  temperature: number;
+  topP: number;
+  numCtx: number;
+}
+
 export interface AppSettings {
   roundingMode: 'up' | 'down' | 'nearest';
   theme: 'light' | 'dark' | 'system';
@@ -67,6 +77,7 @@ export interface AppSettings {
   numberFormat: 'spaces' | 'commas';
   showHints: boolean;
   taxRates: TaxRates;
+  ai: AiSettings;
 }
 
 export interface QuarterData {

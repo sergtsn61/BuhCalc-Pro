@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { BusinessProfile, TaxRates, AppSettings, QuarterData } from '@/lib/types';
+import { BusinessProfile, TaxRates, AppSettings, QuarterData, AiSettings } from '@/lib/types';
 import { TAX_RATES_2025 } from '@/utils/tax/constants';
 
 export const DEFAULT_TAX_RATES: TaxRates = {
@@ -24,6 +24,16 @@ export const DEFAULT_TAX_RATES: TaxRates = {
   ipFixedContribution: TAX_RATES_2025.IP_FIXED_2025,
   ipAdditionalPensionRate: TAX_RATES_2025.IP_ADDITIONAL_PENSION_RATE,
   ipPensionMax: TAX_RATES_2025.IP_ADDITIONAL_PENSION_MAX,
+};
+
+const DEFAULT_AI_SETTINGS: AiSettings = {
+  provider: 'google',
+  ollamaBaseUrl: 'http://localhost:11434',
+  model: 'googleai/gemini-2.5-flash',
+  systemPrompt: 'Вы — экспертный ИИ-ассистент по налогам РФ. Помогайте пользователям разбираться в законодательстве, терминах и расчетах на основе предоставленного профиля бизнеса.',
+  temperature: 0.7,
+  topP: 0.9,
+  numCtx: 4096,
 };
 
 const DEFAULT_PROFILE: BusinessProfile = {
@@ -53,6 +63,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   numberFormat: 'spaces',
   showHints: true,
   taxRates: DEFAULT_TAX_RATES,
+  ai: DEFAULT_AI_SETTINGS,
 };
 
 interface SettingsState {
@@ -66,6 +77,7 @@ interface SettingsState {
   updateTracking: (tracking: QuarterData[]) => void;
   updateSettings: (settings: Partial<AppSettings>) => void;
   updateTaxRates: (rates: Partial<TaxRates>) => void;
+  updateAiSettings: (ai: Partial<AiSettings>) => void;
   markAsSaved: () => void;
   setHasSeenOnboarding: (val: boolean) => void;
   resetToDefaults: () => void;
@@ -94,6 +106,13 @@ export const useSettingsStore = create<SettingsState>()(
         settings: {
           ...state.settings,
           taxRates: { ...state.settings.taxRates, ...newRates }
+        },
+        isDirty: true
+      })),
+      updateAiSettings: (newAi) => set((state) => ({
+        settings: {
+          ...state.settings,
+          ai: { ...state.settings.ai, ...newAi }
         },
         isDirty: true
       })),

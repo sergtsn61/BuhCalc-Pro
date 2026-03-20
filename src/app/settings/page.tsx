@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -23,7 +22,12 @@ import {
   Download,
   Upload,
   Database,
-  ShieldCheck
+  ShieldCheck,
+  Bot,
+  Terminal,
+  Cpu,
+  Zap,
+  Sliders
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
@@ -37,13 +41,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Slider } from '@/components/ui/slider';
+import { useSearchParams, useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
-  const { settings, updateSettings, updateTaxRates, resetToDefaults, profile, tracking, importFullState } = useSettingsStore();
+  const { settings, updateSettings, updateTaxRates, updateAiSettings, resetToDefaults, profile, tracking, importFullState } = useSettingsStore();
   const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showImportConfirm, setShowImportConfirm] = useState(false);
   const [pendingImportData, setPendingImportData] = useState<any>(null);
+  
+  const defaultTab = searchParams.get('tab') || 'organization';
 
   const handleReset = () => {
     if (confirm('Вы уверены, что хотите сбросить все настройки к значениям по умолчанию?')) {
@@ -93,8 +105,6 @@ export default function SettingsPage() {
     reader.onload = (event) => {
       try {
         const json = JSON.parse(event.target?.result as string);
-        
-        // Базовая валидация структуры
         if (json.profile && json.settings && Array.isArray(json.tracking)) {
           setPendingImportData(json);
           setShowImportConfirm(true);
@@ -114,7 +124,6 @@ export default function SettingsPage() {
       }
     };
     reader.readAsText(file);
-    // Очищаем input чтобы можно было выбрать тот же файл снова
     if (e.target) e.target.value = '';
   };
 
@@ -125,11 +134,7 @@ export default function SettingsPage() {
         tracking: pendingImportData.tracking,
         settings: pendingImportData.settings
       });
-      
-      toast({
-        title: "Данные восстановлены",
-        description: "Профиль и настройки успешно загружены из файла.",
-      });
+      toast({ title: "Данные восстановлены", description: "Профиль и настройки успешно загружены." });
     }
     setShowImportConfirm(false);
     setPendingImportData(null);
@@ -144,18 +149,21 @@ export default function SettingsPage() {
         <h1 className="text-3xl font-bold tracking-tight text-slate-900">Настройки</h1>
       </div>
 
-      <Tabs defaultValue="organization" className="w-full">
+      <Tabs defaultValue={defaultTab} className="w-full" onValueChange={(v) => router.push(`/settings?tab=${v}`)}>
         <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 mb-6 shadow-inner flex overflow-x-auto no-scrollbar">
-          <TabsTrigger value="organization" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1 md:flex-none">
+          <TabsTrigger value="organization" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1">
             Организация
           </TabsTrigger>
-          <TabsTrigger value="rates" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1 md:flex-none">
-            Ставки налогов
+          <TabsTrigger value="rates" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1">
+            Ставки
           </TabsTrigger>
-          <TabsTrigger value="ui" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1 md:flex-none">
-            Интерфейс
+          <TabsTrigger value="ai" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1">
+            AI & Ollama
           </TabsTrigger>
-          <TabsTrigger value="data" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1 md:flex-none">
+          <TabsTrigger value="ui" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1">
+            UI
+          </TabsTrigger>
+          <TabsTrigger value="data" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1">
             Данные
           </TabsTrigger>
         </TabsList>
@@ -166,7 +174,7 @@ export default function SettingsPage() {
               <CardTitle className="flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-primary" /> Профиль организации
               </CardTitle>
-              <CardDescription>Основные параметры вашего бизнеса. Сохраняются автоматически.</CardDescription>
+              <CardDescription>Основные параметры вашего бизнеса.</CardDescription>
             </CardHeader>
             <CardContent>
               <OrganizationForm />
@@ -180,184 +188,180 @@ export default function SettingsPage() {
               <CardTitle className="flex items-center gap-2">
                 <Percent className="h-5 w-5 text-primary" /> Ставки налогов
               </CardTitle>
-              <CardDescription>Значения налоговых параметров на {profile.year} год</CardDescription>
+              <CardDescription>Значения на {profile.year} год</CardDescription>
             </CardHeader>
             <CardContent className="space-y-8">
-              <div className="space-y-4">
-                <div className="flex items-center gap-3 p-4 bg-primary/5 border border-primary/10 rounded-2xl text-primary-800">
-                  <FileText className="h-5 w-5 shrink-0" />
-                  <span className="text-sm font-medium">📋 Ставки загружены для {profile.year} года</span>
-                </div>
-                <div className="flex items-center gap-3 p-4 bg-amber-50 border border-amber-100 rounded-2xl text-amber-800">
-                  <AlertCircle className="h-5 w-5 shrink-0" />
-                  <span className="text-sm font-medium">⚠️ Вы можете изменить ставки вручную для вашего региона</span>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="h-1 w-8 bg-primary rounded-full" />
-                  <h3 className="font-bold text-slate-800 uppercase tracking-wider text-xs">УСН</h3>
-                </div>
-                <div className="grid md:grid-cols-3 gap-6">
-                  <NumberInput 
-                    label="Ставка доходы" 
-                    value={settings.taxRates.usnIncomeRate} 
-                    onChange={(val) => updateTaxRates({ usnIncomeRate: val })}
-                    suffix="%"
-                    step={0.5}
-                  />
-                  <NumberInput 
-                    label="Ставка доходы-расходы" 
-                    value={settings.taxRates.usnIncomeExpenseRate} 
-                    onChange={(val) => updateTaxRates({ usnIncomeExpenseRate: val })}
-                    suffix="%"
-                    step={0.5}
-                  />
-                  <NumberInput 
-                    label="Минимальный налог" 
-                    value={settings.taxRates.usnMinTaxRate} 
-                    onChange={(val) => updateTaxRates({ usnMinTaxRate: val })}
-                    suffix="%"
-                    step={0.5}
-                  />
-                </div>
-              </div>
-
-              <Separator className="bg-slate-100" />
-
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="h-1 w-8 bg-primary rounded-full" />
-                  <h3 className="font-bold text-slate-800 uppercase tracking-wider text-xs">НДС</h3>
-                </div>
-                <div className="grid md:grid-cols-2 gap-6">
-                  <NumberInput 
-                    label="Основная ставка" 
-                    value={settings.taxRates.ndsRate} 
-                    onChange={(val) => updateTaxRates({ ndsRate: val })}
-                    suffix="%"
-                  />
-                  <NumberInput 
-                    label="Льготная ставка" 
-                    value={settings.taxRates.ndsReducedRate} 
-                    onChange={(val) => updateTaxRates({ ndsReducedRate: val })}
-                    suffix="%"
-                  />
-                </div>
-              </div>
-
-              <Separator className="bg-slate-100" />
-
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="h-1 w-8 bg-primary rounded-full" />
-                  <h3 className="font-bold text-slate-800 uppercase tracking-wider text-xs">Налог на прибыль</h3>
-                </div>
-                <div className="grid md:grid-cols-3 gap-6">
-                  <NumberInput 
-                    label="Общая ставка" 
-                    value={settings.taxRates.profitTaxRate} 
-                    onChange={(val) => updateTaxRates({ profitTaxRate: val })}
-                    suffix="%"
-                  />
-                  <NumberInput 
-                    label="Федеральный" 
-                    value={settings.taxRates.profitTaxFederal} 
-                    onChange={(val) => updateTaxRates({ profitTaxFederal: val })}
-                    suffix="%"
-                  />
-                  <NumberInput 
-                    label="Региональный" 
-                    value={settings.taxRates.profitTaxRegional} 
-                    onChange={(val) => updateTaxRates({ profitTaxRegional: val })}
-                    suffix="%"
-                  />
-                </div>
-              </div>
-
-              <Separator className="bg-slate-100" />
-
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="h-1 w-8 bg-primary rounded-full" />
-                  <h3 className="font-bold text-slate-800 uppercase tracking-wider text-xs">Страховые взносы</h3>
-                </div>
-                <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <NumberInput 
-                    label="Единый тариф" 
-                    value={settings.taxRates.unifiedRate} 
-                    onChange={(val) => updateTaxRates({ unifiedRate: val })}
-                    suffix="%"
-                  />
-                  <NumberInput 
-                    label="Сверх лимита" 
-                    value={settings.taxRates.unifiedReducedRate} 
-                    onChange={(val) => updateTaxRates({ unifiedReducedRate: val })}
-                    suffix="%"
-                    step={0.1}
-                  />
-                  <NumberInput 
-                    label="Предельная база" 
-                    value={settings.taxRates.unifiedLimit} 
-                    onChange={(val) => updateTaxRates({ unifiedLimit: val })}
-                    suffix="₽"
-                    step={50000}
-                  />
-                  <NumberInput 
-                    label="Травматизм" 
-                    value={settings.taxRates.accidentRate} 
-                    onChange={(val) => updateTaxRates({ accidentRate: val })}
-                    suffix="%"
-                    step={0.1}
-                  />
-                </div>
-              </div>
-
-              <Separator className="bg-slate-100" />
-
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="h-1 w-8 bg-primary rounded-full" />
-                  <h3 className="font-bold text-slate-800 uppercase tracking-wider text-xs">ИП (Фиксированные)</h3>
-                </div>
-                <div className="grid md:grid-cols-2 gap-6">
-                  <NumberInput 
-                    label="Фиксированные взносы" 
-                    value={settings.taxRates.ipFixedContribution} 
-                    onChange={(val) => updateTaxRates({ ipFixedContribution: val })}
-                    suffix="₽"
-                    step={500}
-                  />
-                  <div className="flex items-center gap-3 p-4 bg-slate-50 border border-slate-100 rounded-2xl">
-                    <Coins className="h-5 w-5 text-accent" />
-                    <div>
-                      <p className="text-sm font-bold">Доп. 1% с превышения 300 000 ₽</p>
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">Расчет выполняется автоматически</p>
-                    </div>
-                  </div>
-                </div>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <NumberInput label="УСН Доходы" value={settings.taxRates.usnIncomeRate} onChange={(v) => updateTaxRates({ usnIncomeRate: v })} suffix="%" />
+                <NumberInput label="УСН Дох-Расх" value={settings.taxRates.usnIncomeExpenseRate} onChange={(v) => updateTaxRates({ usnIncomeExpenseRate: v })} suffix="%" />
+                <NumberInput label="НДС Стандарт" value={settings.taxRates.ndsRate} onChange={(v) => updateTaxRates({ ndsRate: v })} suffix="%" />
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="ai">
+          <div className="space-y-6">
+            <Card className="shadow-xl border-none overflow-hidden">
+              <CardHeader className="bg-primary/5 border-b py-6">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-white rounded-xl shadow-sm text-primary">
+                    <Bot className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <CardTitle>Конфигурация ИИ-ассистента</CardTitle>
+                    <CardDescription>Выберите провайдера и настройте параметры модели</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-8 space-y-8">
+                {/* Провайдер */}
+                <div className="grid md:grid-cols-2 gap-8">
+                  <div className="space-y-4">
+                    <Label className="text-sm font-bold uppercase tracking-widest text-slate-400">Провайдер</Label>
+                    <Select 
+                      value={settings.ai.provider} 
+                      onValueChange={(val: any) => updateAiSettings({ provider: val, model: val === 'google' ? 'googleai/gemini-2.5-flash' : 'llama3' })}
+                    >
+                      <SelectTrigger className="rounded-xl h-12 bg-white border-slate-200">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="google">Google AI (Gemini)</SelectItem>
+                        <SelectItem value="ollama">Ollama (Локально)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-4">
+                    <Label className="text-sm font-bold uppercase tracking-widest text-slate-400">Модель</Label>
+                    {settings.ai.provider === 'google' ? (
+                      <Select value={settings.ai.model} onValueChange={(val) => updateAiSettings({ model: val })}>
+                        <SelectTrigger className="rounded-xl h-12 bg-white border-slate-200">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="googleai/gemini-2.5-flash">Gemini 2.5 Flash (Быстрая)</SelectItem>
+                          <SelectItem value="googleai/gemini-1.5-pro">Gemini 1.5 Pro (Умная)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input 
+                        value={settings.ai.model} 
+                        onChange={(e) => updateAiSettings({ model: e.target.value })}
+                        placeholder="Напр: llama3, mistral, deepseek-coder"
+                        className="h-12 rounded-xl"
+                        hint="Имя модели в Ollama"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {settings.ai.provider === 'ollama' && (
+                  <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 space-y-4">
+                    <div className="flex items-center gap-2 text-primary font-bold">
+                      <Terminal className="h-4 w-4" />
+                      Параметры подключения Ollama
+                    </div>
+                    <Input 
+                      label="Base URL" 
+                      value={settings.ai.ollamaBaseUrl} 
+                      onChange={(e) => updateAiSettings({ ollamaBaseUrl: e.target.value })}
+                      placeholder="http://localhost:11434"
+                      className="bg-white rounded-xl"
+                    />
+                    <p className="text-[10px] text-slate-400 font-medium italic">
+                      Убедитесь, что сервер Ollama запущен и разрешены CORS запросы.
+                    </p>
+                  </div>
+                )}
+
+                <Separator />
+
+                {/* Промпт и параметры */}
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-bold flex items-center gap-2">
+                      <Zap className="h-4 w-4 text-amber-500" /> Системный промпт (Инструкция)
+                    </Label>
+                    <Textarea 
+                      value={settings.ai.systemPrompt} 
+                      onChange={(e) => updateAiSettings({ systemPrompt: e.target.value })}
+                      placeholder="Инструкции для ИИ..."
+                      className="min-h-[120px] rounded-2xl border-slate-200"
+                    />
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-10 pt-4">
+                    <div className="space-y-6">
+                      <div className="flex justify-between items-center">
+                        <Label className="text-sm font-bold flex items-center gap-2">
+                          <Cpu className="h-4 w-4 text-blue-500" /> Температура (Т): {settings.ai.temperature}
+                        </Label>
+                        <span className="text-[10px] font-mono font-bold text-slate-400">Creative vs Precise</span>
+                      </div>
+                      <Slider 
+                        value={[settings.ai.temperature]} 
+                        min={0} max={1} step={0.1} 
+                        onValueChange={([v]) => updateAiSettings({ temperature: v })} 
+                      />
+                      <div className="flex justify-between text-[10px] text-slate-400 font-bold uppercase">
+                        <span>Точно</span>
+                        <span>Креативно</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-6">
+                      <div className="flex justify-between items-center">
+                        <Label className="text-sm font-bold flex items-center gap-2">
+                          <Sliders className="h-4 w-4 text-emerald-500" /> Top P: {settings.ai.topP}
+                        </Label>
+                        <span className="text-[10px] font-mono font-bold text-slate-400">Nucleus Sampling</span>
+                      </div>
+                      <Slider 
+                        value={[settings.ai.topP]} 
+                        min={0} max={1} step={0.05} 
+                        onValueChange={([v]) => updateAiSettings({ topP: v })} 
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-10 pt-4">
+                    <div className="space-y-4">
+                      <Label className="text-sm font-bold">Размер контекста (tokens)</Label>
+                      <Select 
+                        value={String(settings.ai.numCtx)} 
+                        onValueChange={(v) => updateAiSettings({ numCtx: Number(v) })}
+                      >
+                        <SelectTrigger className="rounded-xl h-11 bg-white">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="2048">2048 (Стандарт)</SelectItem>
+                          <SelectItem value="4096">4096 (Средний)</SelectItem>
+                          <SelectItem value="8192">8192 (Большой)</SelectItem>
+                          <SelectItem value="16384">16384 (Макс)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="ui">
           <Card className="shadow-xl border-none">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Monitor className="h-5 w-5 text-primary" /> Настройки интерфейса
+                <Monitor className="h-5 w-5 text-primary" /> Интерфейс
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
-                <div className="space-y-0.5">
-                  <Label className="text-base font-bold">Тема оформления</Label>
-                </div>
-                <Select 
-                  value={settings.theme} 
-                  onValueChange={(val: any) => updateSettings({ theme: val })}
-                >
+                <Label className="text-base font-bold">Тема оформления</Label>
+                <Select value={settings.theme} onValueChange={(val: any) => updateSettings({ theme: val })}>
                   <SelectTrigger className="w-40 rounded-xl">
                     <SelectValue />
                   </SelectTrigger>
@@ -365,24 +369,6 @@ export default function SettingsPage() {
                     <SelectItem value="light">Светлая</SelectItem>
                     <SelectItem value="dark">Темная</SelectItem>
                     <SelectItem value="system">Системная</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
-                <div className="space-y-0.5">
-                  <Label className="text-base font-bold">Формат чисел</Label>
-                  <p className="text-xs text-muted-foreground">Разделитель тысяч</p>
-                </div>
-                <Select 
-                  value={settings.numberFormat} 
-                  onValueChange={(val: any) => updateSettings({ numberFormat: val })}
-                >
-                  <SelectTrigger className="w-40 rounded-xl">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="spaces">Пробелы (1 234)</SelectItem>
-                    <SelectItem value="commas">Запятые (1,234)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -395,60 +381,20 @@ export default function SettingsPage() {
             <Card className="shadow-xl border-none">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Database className="h-5 w-5 text-primary" /> Управление данными
+                  <Database className="h-5 w-5 text-primary" /> Данные
                 </CardTitle>
-                <CardDescription>Экспорт и импорт всей информации для создания бэкапов или переноса данных.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100 space-y-4">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-emerald-500/10 rounded-xl text-emerald-600">
-                        <Download className="h-5 w-5" />
-                      </div>
-                      <h3 className="font-bold">Резервное копирование</h3>
-                    </div>
-                    <p className="text-xs text-slate-500 leading-relaxed">
-                      Скачайте файл в формате JSON со всеми вашими данными (профиль, настройки, транзакции за кварталы).
-                    </p>
-                    <Button onClick={handleExportData} variant="outline" className="w-full rounded-xl gap-2 border-emerald-200 text-emerald-600 hover:bg-emerald-50">
-                      Экспортировать JSON
-                    </Button>
+                    <h3 className="font-bold flex items-center gap-2"><Download className="h-4 w-4" /> Бэкап</h3>
+                    <Button onClick={handleExportData} variant="outline" className="w-full rounded-xl">Экспортировать JSON</Button>
                   </div>
-
                   <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100 space-y-4">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-primary/10 rounded-xl text-primary">
-                        <Upload className="h-5 w-5" />
-                      </div>
-                      <h3 className="font-bold">Восстановление данных</h3>
-                    </div>
-                    <p className="text-xs text-slate-500 leading-relaxed">
-                      Загрузите ранее созданный файл бэкапа. Это полностью заменит ваши текущие данные.
-                    </p>
-                    <input 
-                      type="file" 
-                      ref={fileInputRef} 
-                      className="hidden" 
-                      accept=".json" 
-                      onChange={handleFileChange} 
-                    />
-                    <Button onClick={handleImportClick} variant="primary" className="w-full rounded-xl gap-2">
-                      Импортировать JSON
-                    </Button>
+                    <h3 className="font-bold flex items-center gap-2"><Upload className="h-4 w-4" /> Восстановление</h3>
+                    <input type="file" ref={fileInputRef} className="hidden" accept=".json" onChange={handleFileChange} />
+                    <Button onClick={handleImportClick} variant="primary" className="w-full rounded-xl">Импортировать JSON</Button>
                   </div>
-                </div>
-
-                <div className="p-6 bg-blue-50 rounded-[2rem] border border-blue-100 flex items-start gap-4">
-                   <div className="p-3 bg-white rounded-2xl shadow-sm text-blue-500">
-                     <ShieldCheck className="h-6 w-6" />
-                   </div>
-                   <div>
-                     <p className="text-sm font-bold text-blue-900">Безопасность данных</p>
-                     <p className="text-xs text-blue-700/70 mt-1 leading-relaxed">
-                       Ваши данные хранятся локально в вашем браузере. Экспорт позволяет вам контролировать свою информацию и использовать её на других устройствах.
-                     </p>
-                   </div>
                 </div>
               </CardContent>
             </Card>
@@ -459,28 +405,22 @@ export default function SettingsPage() {
       <div className="flex items-center justify-between pt-6 border-t">
         <Button 
           variant="outline" 
-          className="rounded-xl h-12 px-6 gap-2 border-slate-200 text-slate-500 hover:text-destructive hover:border-destructive/30"
+          className="rounded-xl h-12 px-6 gap-2 border-slate-200 text-slate-500 hover:text-destructive"
           onClick={handleReset}
         >
-          <RotateCcw className="h-4 w-4" /> Сбросить настройки к дефолтным
+          <RotateCcw className="h-4 w-4" /> Сбросить всё
         </Button>
       </div>
 
       <AlertDialog open={showImportConfirm} onOpenChange={setShowImportConfirm}>
         <AlertDialogContent className="rounded-[2rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-5 w-5" /> Подтверждение импорта
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Вы собираетесь загрузить данные из файла. Это <strong>полностью перезапишет</strong> текущий профиль, настройки и историю поквартальных расчетов. Это действие нельзя отменить.
-            </AlertDialogDescription>
+            <AlertDialogTitle className="text-destructive">Подтверждение импорта</AlertDialogTitle>
+            <AlertDialogDescription>Это полностью перезапишет текущие данные.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="rounded-xl">Отмена</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmImport} className="bg-destructive text-white hover:bg-destructive/90 rounded-xl">
-              Подтвердить замену
-            </AlertDialogAction>
+            <AlertDialogAction onClick={confirmImport} className="bg-destructive text-white rounded-xl">Заменить</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
