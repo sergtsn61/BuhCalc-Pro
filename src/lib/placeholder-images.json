@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "tax-hero",
+      "description": "Professional tax and financial workspace",
+      "imageUrl": "https://picsum.photos/seed/tax-pro/1200/600",
+      "imageHint": "tax finance"
+    },
+    {
+      "id": "business-owner",
+      "description": "Happy business owner looking at laptop",
+      "imageUrl": "https://picsum.photos/seed/biz-owner/600/400",
+      "imageHint": "business professional"
+    }
+  ]
 }

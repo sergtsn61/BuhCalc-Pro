@@ -1,3 +1,226 @@
-export default function Home() {
-  return <></>;
+
+"use client";
+
+import React, { useMemo } from 'react';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { useStore } from '@/lib/store';
+import { calculateTaxes } from '@/lib/tax-logic';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { 
+  BarChart, 
+  Bar, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell
+} from 'recharts';
+import { 
+  Wallet, 
+  TrendingUp, 
+  ShieldCheck, 
+  AlertCircle,
+  CalendarDays,
+  ArrowUpRight
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+
+export default function Dashboard() {
+  const { profile, tracking, isLoaded } = useStore();
+
+  const stats = useMemo(() => {
+    if (!isLoaded) return null;
+    
+    const latestQuarter = tracking.length > 0 ? tracking[tracking.length - 1] : {
+      revenue: 0,
+      expenses: 0,
+      period: 'Q1' as const,
+      year: 2024,
+      ndsIncoming: 0,
+      ndsOutgoing: 0,
+      salaryFund: 0,
+      employeeCount: 0,
+      paidAdvances: 0,
+      paidContributions: 0
+    };
+
+    const calc = calculateTaxes(profile, latestQuarter);
+    
+    return {
+      revenue: latestQuarter.revenue,
+      tax: calc.totalPayable,
+      profit: latestQuarter.revenue - latestQuarter.expenses,
+      calc
+    };
+  }, [profile, tracking, isLoaded]);
+
+  const chartData = tracking.map(q => {
+    const calc = calculateTaxes(profile, q);
+    return {
+      name: q.period,
+      Выручка: q.revenue,
+      Налоги: calc.totalPayable,
+      Прибыль: q.revenue - q.expenses
+    };
+  });
+
+  if (!isLoaded) return <div className="flex h-screen items-center justify-center">Loading BuhCalc Pro...</div>;
+
+  const COLORS = ['#1F6AC0', '#30CAED', '#22C55E', '#EF4444'];
+
+  return (
+    <AppLayout>
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Выручка за период</CardTitle>
+            <Wallet className="h-5 w-5 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.revenue.toLocaleString()} ₽</div>
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+              <ArrowUpRight className="h-3 w-3 text-green-500" /> +12% к прошлому кварталу
+            </p>
+          </CardContent>
+        </Card>
+        
+        <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Налоги и взносы</CardTitle>
+            <ShieldCheck className="h-5 w-5 text-accent" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats?.tax.toLocaleString()} ₽</div>
+            <Badge variant="secondary" className="mt-1 font-normal bg-accent/20 text-accent-foreground">
+              {((stats?.tax || 0) / (stats?.revenue || 1) * 100).toFixed(1)}% эффективная ставка
+            </Badge>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Чистая прибыль</CardTitle>
+            <TrendingUp className="h-5 w-5 text-green-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">{stats?.profit.toLocaleString()} ₽</div>
+            <p className="text-xs text-muted-foreground mt-1 italic">После учета всех расходов</p>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Ближайший платеж</CardTitle>
+            <CalendarDays className="h-5 w-5 text-orange-400" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">28 Октября</div>
+            <p className="text-xs text-muted-foreground mt-1 text-orange-600 font-medium">Осталось 5 дней</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 mt-8 md:grid-cols-2">
+        <Card className="shadow-xl border-none">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold">Динамика финансовых показателей</CardTitle>
+            <CardDescription>Сравнение выручки и прибыли по кварталам</CardDescription>
+          </CardHeader>
+          <CardContent className="h-[350px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip 
+                  contentStyle={{ backgroundColor: '#FFF', borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }} 
+                />
+                <Bar dataKey="Выручка" fill="#1F6AC0" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Прибыль" fill="#30CAED" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Налоги" fill="#EF4444" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-xl border-none">
+          <CardHeader>
+            <CardTitle className="text-lg font-bold">Структура налогов</CardTitle>
+            <CardDescription>Распределение по типам платежей за последний квартал</CardDescription>
+          </CardHeader>
+          <CardContent className="h-[350px] flex items-center justify-center">
+             <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={[
+                      { name: 'Налог на прибыль/УСН', value: stats?.calc.mainTax || 10 },
+                      { name: 'НДС', value: stats?.calc.nds || 0 },
+                      { name: 'Взносы', value: stats?.calc.pensionContributions || 5 },
+                      { name: 'Другие', value: 0 }
+                    ].filter(d => d.value > 0)}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={100}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {COLORS.map((color, index) => (
+                      <Cell key={`cell-${index}`} fill={color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+             </ResponsiveContainer>
+             <div className="flex flex-col gap-2 ml-4">
+                <div className="flex items-center gap-2"><div className="w-3 h-3 bg-primary rounded-full"></div><span className="text-xs">Налог</span></div>
+                <div className="flex items-center gap-2"><div className="w-3 h-3 bg-accent rounded-full"></div><span className="text-xs">НДС</span></div>
+                <div className="flex items-center gap-2"><div className="w-3 h-3 bg-green-500 rounded-full"></div><span className="text-xs">Взносы</span></div>
+             </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="mt-8">
+        <Card className="shadow-xl border-none">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-lg font-bold">Ближайшие события</CardTitle>
+              <CardDescription>Важные налоговые даты и напоминания</CardDescription>
+            </div>
+            <Badge variant="outline" className="border-accent text-accent">Календарь</Badge>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {[
+                { date: '25.10.2024', event: 'Сдача уведомления по УСН за 9 месяцев', priority: 'high' },
+                { date: '28.10.2024', event: 'Уплата авансового платежа по УСН', priority: 'high' },
+                { date: '15.11.2024', event: 'Уплата страховых взносов за сотрудников за Октябрь', priority: 'medium' }
+              ].map((item, i) => (
+                <div key={i} className="flex items-center justify-between p-4 bg-muted/40 rounded-2xl border border-border/50">
+                  <div className="flex items-center gap-4">
+                    <div className={cn(
+                      "w-2 h-10 rounded-full",
+                      item.priority === 'high' ? "bg-red-500" : "bg-blue-400"
+                    )} />
+                    <div>
+                      <h4 className="font-semibold text-sm">{item.event}</h4>
+                      <p className="text-xs text-muted-foreground">{item.date}</p>
+                    </div>
+                  </div>
+                  <AlertCircle className={cn(
+                    "h-5 w-5",
+                    item.priority === 'high' ? "text-red-500" : "text-blue-400"
+                  )} />
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </AppLayout>
+  );
 }
