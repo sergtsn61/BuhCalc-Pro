@@ -66,7 +66,7 @@ export interface OOOUSNCalculationInput {
 export interface EmployeeSalary {
   id: string;
   name: string;
-  salary: number; // Оклад
+  salary: number; // Оклад (Gross)
   isActive: boolean;
 }
 
@@ -74,7 +74,7 @@ export interface OOOQuarterData {
   quarter: 1 | 2 | 3 | 4;
   income: number;
   expenses: number;
-  salaryFund: number;               // ФОТ за квартал (авторасчет)
+  salaryFund: number;               // ФОТ за квартал
   paidContributions: number;        // Уплаченные взносы
   paidTaxAdvance: number;           // Уплаченные авансы
 }
