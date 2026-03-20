@@ -1,243 +1,344 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { useSettingsStore } from '@/store/settingsStore';
-import { calculateIPTaxes } from '@/lib/ip-tax-logic';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { NumberInput } from '@/components/ui/number-input';
+import { useStore } from '@/lib/store';
+import { calculateIPUSN6, calculateIPUSN15 } from '@/utils/tax/ipTax';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { NumberInput } from '@/components/ui/number-input';
 import { 
-  Calculator, 
-  TrendingUp, 
+  User, 
+  BarChart3, 
+  Wallet, 
   CalendarDays, 
-  Info, 
-  Wallet,
-  ArrowRight,
-  ShieldCheck,
-  Download,
-  Percent
+  ArrowUpRight, 
+  ShieldCheck, 
+  Info,
+  CheckCircle2,
+  Clock,
+  Circle
 } from 'lucide-react';
-import { QuarterData } from '@/types/calculations';
 import { cn } from '@/lib/utils';
+import { QuarterData, TaxPeriod } from '@/lib/types';
 
 export default function IPPage() {
-  const { profile } = useSettingsStore();
-  
-  // Состояние доходов/расходов по кварталам
-  const [quarters, setQuarters] = useState<QuarterData[]>([
-    { quarter: 1, income: 150000, expenses: 20000, paidContributions: 0, paidTaxAdvance: 0 },
-    { quarter: 2, income: 200000, expenses: 30000, paidContributions: 0, paidTaxAdvance: 0 },
-    { quarter: 3, income: 180000, expenses: 25000, paidContributions: 0, paidTaxAdvance: 0 },
-    { quarter: 4, income: 220000, expenses: 35000, paidContributions: 0, paidTaxAdvance: 0 },
-  ]);
+  const { profile, tracking, updateProfile, updateTracking, isLoaded } = useStore();
 
-  const updateQuarter = (index: number, field: keyof QuarterData, value: number) => {
-    const newQuarters = [...quarters];
-    newQuarters[index] = { ...newQuarters[index], [field]: value };
-    setQuarters(newQuarters);
+  const currentTracking = useMemo(() => {
+    const periods: TaxPeriod[] = ['Q1', 'Q2', 'Q3', 'Q4'];
+    return periods.map(p => {
+      const existing = tracking.find(t => t.period === p);
+      return existing || {
+        period: p,
+        year: 2025,
+        revenue: 0,
+        expenses: 0,
+        paidContributions: 0,
+        ndsIncoming: 0,
+        ndsOutgoing: 0,
+        salaryFund: 0,
+        employeeCount: 0,
+        paidAdvances: 0
+      };
+    });
+  }, [tracking]);
+
+  const updateQuarterData = (period: TaxPeriod, field: keyof QuarterData, value: number) => {
+    const newTracking = [...currentTracking];
+    const index = newTracking.findIndex(t => t.period === period);
+    newTracking[index] = { ...newTracking[index], [field]: value };
+    updateTracking(newTracking);
   };
 
-  // Выполнение расчетов
-  const result = useMemo(() => {
-    return calculateIPTaxes({
+  const results = useMemo(() => {
+    if (!isLoaded) return null;
+    
+    // Подготовка входа для калькулятора
+    const inputQuarters = currentTracking.map((t, idx) => ({
+      quarter: (idx + 1) as 1 | 2 | 3 | 4,
+      income: t.revenue,
+      expenses: t.expenses,
+      paidContributions: t.paidContributions,
+      paidTaxAdvance: t.paidAdvances || 0
+    }));
+
+    const input = {
       taxSystem: profile.taxSystem as any,
       year: profile.year,
-      quarters,
+      quarters: inputQuarters,
       hasEmployees: profile.hasEmployees
-    });
-  }, [profile, quarters]);
+    };
+
+    if (profile.taxSystem === 'usn-15') {
+      return calculateIPUSN15(input);
+    }
+    return calculateIPUSN6(input);
+  }, [profile, currentTracking, isLoaded]);
+
+  if (!isLoaded) return null;
 
   return (
     <AppLayout>
-      <div className="max-w-6xl mx-auto space-y-8 pb-12">
+      <div className="max-w-5xl mx-auto space-y-8 pb-20">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-               <Badge variant="outline" className="border-primary text-primary font-bold">ИП</Badge>
-               <Badge variant="secondary" className="font-bold">{profile.taxSystem === 'usn-6' ? 'УСН Доходы' : 'УСН Доходы-Расходы'}</Badge>
+          <div className="flex items-center gap-4">
+            <div className="bg-primary/10 p-3 rounded-2xl">
+              <User className="h-8 w-8 text-primary" />
             </div>
-            <h1 className="text-3xl font-black tracking-tight">Калькулятор налогов ИП</h1>
-            <p className="text-muted-foreground">Расчет авансовых платежей и взносов на {profile.year} год.</p>
+            <div>
+              <h1 className="text-3xl font-black tracking-tight">Калькулятор ИП</h1>
+              <p className="text-muted-foreground">Расчет налогов УСН и страховых взносов за 2025 год</p>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" className="rounded-xl border-slate-200">
-               <Download className="h-4 w-4 mr-2" /> Экспорт
-            </Button>
-            <Button className="rounded-xl shadow-lg shadow-primary/20">
-               <Calculator className="h-4 w-4 mr-2" /> Пересчитать
-            </Button>
+          <div className="flex items-center gap-3 bg-white p-2 rounded-2xl border shadow-sm">
+            <div className="flex items-center gap-2 px-3 border-r">
+               <Label className="text-xs font-bold uppercase text-slate-400">Система</Label>
+               <Select 
+                 value={profile.taxSystem} 
+                 onValueChange={(val: any) => updateProfile({ taxSystem: val, usnType: val === 'usn-6' ? 'income' : 'income_expense' })}
+               >
+                 <SelectTrigger className="w-40 border-none shadow-none font-bold h-8 focus:ring-0">
+                   <SelectValue />
+                 </SelectTrigger>
+                 <SelectContent>
+                   <SelectItem value="usn-6">УСН 6%</SelectItem>
+                   <SelectItem value="usn-15">УСН 15%</SelectItem>
+                 </SelectContent>
+               </Select>
+            </div>
+            <div className="flex items-center gap-3 px-3">
+               <Label className="text-xs font-bold uppercase text-slate-400">Без сотрудников</Label>
+               <Switch 
+                 checked={!profile.hasEmployees} 
+                 onCheckedChange={(val) => updateProfile({ hasEmployees: !val })} 
+               />
+            </div>
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Левая колонка: Ввод данных */}
-          <div className="lg:col-span-2 space-y-6">
-            <Card className="shadow-xl border-none overflow-hidden">
-              <CardHeader className="bg-primary/5 border-b border-primary/10">
-                <CardTitle className="text-lg flex items-center gap-2">
-                   <Wallet className="h-5 w-5 text-primary" /> Поквартальный учет
-                </CardTitle>
-                <CardDescription>Введите ваши доходы и расходы для каждого периода</CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <Tabs defaultValue="q1" className="w-full">
-                  <TabsList className="w-full justify-start rounded-none bg-transparent border-b h-14 p-0">
-                    {['q1', 'q2', 'q3', 'q4'].map((q, idx) => (
-                      <TabsTrigger 
-                        key={q} 
-                        value={q} 
-                        className="rounded-none h-full px-8 font-bold data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:bg-primary/5"
-                      >
-                        {idx + 1} Квартал
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                  
-                  {quarters.map((q, idx) => (
-                    <TabsContent key={idx} value={`q${idx+1}`} className="p-8 space-y-6 animate-in fade-in duration-300">
-                      <div className="grid md:grid-cols-2 gap-8">
+        {/* Доходы и расходы по кварталам */}
+        <Card className="shadow-xl border-none overflow-hidden">
+          <CardHeader className="bg-slate-50 border-b">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <CalendarDays className="h-5 w-5 text-primary" /> Доходы и расходы по кварталам
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader className="bg-slate-50/50">
+                <TableRow>
+                  <TableHead className="w-[200px] font-bold">Показатель</TableHead>
+                  <TableHead className="text-center font-bold">1 Квартал</TableHead>
+                  <TableHead className="text-center font-bold">2 Квартал</TableHead>
+                  <TableHead className="text-center font-bold">3 Квартал</TableHead>
+                  <TableHead className="text-center font-bold">4 Квартал</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow>
+                  <TableCell className="font-medium flex items-center gap-2">
+                    <ArrowUpRight className="h-4 w-4 text-emerald-500" /> Доход
+                  </TableCell>
+                  {currentTracking.map((q) => (
+                    <TableCell key={q.period} className="p-2">
+                      <NumberInput 
+                        value={q.revenue} 
+                        onChange={(val) => updateQuarterData(q.period, 'revenue', val)}
+                        className="h-9 font-medium"
+                      />
+                    </TableCell>
+                  ))}
+                </TableRow>
+                {profile.taxSystem === 'usn-15' && (
+                  <TableRow>
+                    <TableCell className="font-medium flex items-center gap-2">
+                      <ArrowUpRight className="h-4 w-4 text-red-400 rotate-90" /> Расход
+                    </TableCell>
+                    {currentTracking.map((q) => (
+                      <TableCell key={q.period} className="p-2">
                         <NumberInput 
-                          label="Доходы за квартал" 
-                          value={q.income} 
-                          onChange={(val) => updateQuarter(idx, 'income', val)}
+                          value={q.expenses} 
+                          onChange={(val) => updateQuarterData(q.period, 'expenses', val)}
+                          className="h-9 font-medium"
                         />
-                        {profile.taxSystem === 'usn-15' && (
-                          <NumberInput 
-                            label="Расходы за квартал" 
-                            value={q.expenses} 
-                            onChange={(val) => updateQuarter(idx, 'expenses', val)}
-                          />
-                        )}
-                      </div>
-                      
-                      <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100 flex items-start gap-3">
-                         <Info className="h-5 w-5 text-amber-600 mt-0.5" />
-                         <div className="text-sm text-amber-800">
-                            <p className="font-bold">Подсказка для {idx+1} квартала</p>
-                            <p className="opacity-80">
-                              {idx === 3 
-                                ? "Итоговый расчет за год. Убедитесь, что все доходы за декабрь учтены." 
-                                : `Срок оплаты аванса за этот период — до 28 числа месяца, следующего за кварталом.`}
-                            </p>
-                         </div>
-                      </div>
-                    </TabsContent>
-                  ))}
-                </Tabs>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-xl border-none">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                   <CalendarDays className="h-5 w-5 text-accent" /> График платежей
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {result.paymentSchedule.map((item, i) => (
-                    <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                      <div className="flex items-center gap-4">
-                        <div className={cn(
-                          "h-10 w-10 rounded-xl flex items-center justify-center font-bold text-xs",
-                          item.type === 'tax' ? "bg-red-100 text-red-600" : 
-                          item.type === 'advance' ? "bg-primary/10 text-primary" : "bg-emerald-100 text-emerald-600"
-                        )}>
-                          {item.date.split('.')[0]}<br/>{item.date.split('.')[1]}
-                        </div>
-                        <div>
-                          <p className="font-bold text-sm text-slate-800">{item.description}</p>
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{item.date}</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-black text-slate-900">{item.amount.toLocaleString()} ₽</p>
-                        <Badge variant="outline" className="text-[10px] h-4">Предстоит</Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Правая колонка: Итоги */}
-          <div className="space-y-6">
-            <Card className="shadow-2xl border-none bg-primary text-primary-foreground overflow-hidden">
-              <div className="absolute top-0 right-0 p-4 opacity-10">
-                <TrendingUp className="h-24 w-24" />
-              </div>
-              <CardHeader>
-                <CardTitle className="text-primary-foreground/80 text-sm uppercase tracking-widest font-black">Итоговая нагрузка</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6 relative">
-                <div>
-                  <h2 className="text-4xl font-black">{result.totalFiscalLoad.toLocaleString()} ₽</h2>
-                  <p className="text-primary-foreground/60 text-xs mt-1">Всего налогов и взносов за год</p>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/10">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase opacity-60">Эфф. ставка</p>
-                    <p className="text-xl font-bold">{result.effectiveTaxRate.toFixed(1)}%</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold uppercase opacity-60">Доход за год</p>
-                    <p className="text-xl font-bold">{(result.totalIncome / 1000).toFixed(0)}к ₽</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-xl border-none bg-white">
-              <CardHeader>
-                <CardTitle className="text-base">Детализация</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">Налог ({profile.taxSystem === 'usn-6' ? '6%' : '15%'})</span>
-                  <span className="font-bold">{result.totalCalculatedTax.toLocaleString()} ₽</span>
-                </div>
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">Фикс. взносы</span>
-                  <span className="font-bold">{result.fixedContributions.toLocaleString()} ₽</span>
-                </div>
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">Доп. взнос (1%)</span>
-                  <span className="font-bold text-emerald-600">{result.additionalPension.toLocaleString()} ₽</span>
-                </div>
-                {result.totalTaxDeduction > 0 && (
-                  <div className="flex justify-between items-center text-sm p-2 bg-emerald-50 rounded-lg text-emerald-700">
-                    <span className="flex items-center gap-1 font-medium"><ShieldCheck className="h-3 w-3" /> Вычет</span>
-                    <span className="font-black">-{result.totalTaxDeduction.toLocaleString()} ₽</span>
-                  </div>
+                      </TableCell>
+                    ))}
+                  </TableRow>
                 )}
-                
-                <div className="pt-4 border-t space-y-3">
-                   <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-100">
-                      <Percent className="h-4 w-4 text-primary" />
-                      <div className="text-xs">
-                        <p className="font-bold">Налоговая база</p>
-                        <p className="text-muted-foreground">{result.taxBase.toLocaleString()} ₽</p>
+                <TableRow className="bg-slate-50/30">
+                  <TableCell className="font-medium flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-primary" /> Взносы (упл.)
+                  </TableCell>
+                  {currentTracking.map((q) => (
+                    <TableCell key={q.period} className="p-2">
+                      <NumberInput 
+                        value={q.paidContributions} 
+                        onChange={(val) => updateQuarterData(q.period, 'paidContributions', val)}
+                        className="h-9 font-medium"
+                      />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+
+        <div className="grid lg:grid-cols-2 gap-8">
+          {/* Результаты расчета */}
+          <Card className="shadow-xl border-none">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <BarChart3 className="h-5 w-5 text-primary" /> Результаты расчёта
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-8">
+              <div className="space-y-4">
+                <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                   📊 Налог УСН
+                </h3>
+                <div className="space-y-3 pl-4 border-l-2 border-slate-100">
+                   <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">Доходы за год:</span>
+                      <span className="font-bold">{results?.totalIncome.toLocaleString()} ₽</span>
+                   </div>
+                   <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">Налоговая база:</span>
+                      <span className="font-bold">{results?.taxBase.toLocaleString()} ₽</span>
+                   </div>
+                   <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">Начисленный налог:</span>
+                      <span className="font-bold">{results?.calculatedTax.toLocaleString()} ₽</span>
+                   </div>
+                   <div className="flex justify-between items-center text-sm text-emerald-600">
+                      <span className="font-medium">Вычет (взносы):</span>
+                      <span className="font-bold">-{results?.taxDeduction.toLocaleString()} ₽</span>
+                   </div>
+                   <div className="flex justify-between items-center pt-2 mt-2 border-t border-dashed">
+                      <span className="font-bold text-slate-800">Налог к уплате:</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl font-black text-primary">{results?.taxToPay.toLocaleString()} ₽</span>
+                        <CheckCircle2 className="h-5 w-5 text-emerald-500" />
                       </div>
                    </div>
                 </div>
+              </div>
+
+              <div className="space-y-4">
+                <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                   💰 Страховые взносы
+                </h3>
+                <div className="space-y-3 pl-4 border-l-2 border-slate-100">
+                   <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">Фиксированные:</span>
+                      <span className="font-bold">{results?.fixedContributions.toLocaleString()} ₽</span>
+                   </div>
+                   <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">1% сверх 300 000:</span>
+                      <span className="font-bold">{results?.additionalPension.toLocaleString()} ₽</span>
+                   </div>
+                   <div className="flex justify-between items-center pt-2 mt-2 border-t border-dashed">
+                      <span className="font-bold text-slate-800">Итого взносов:</span>
+                      <span className="text-lg font-bold text-slate-900">{results?.totalContributions.toLocaleString()} ₽</span>
+                   </div>
+                </div>
+              </div>
+
+              <div className="pt-6 border-t-2 border-slate-100 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-black uppercase text-slate-400">Итого к уплате</p>
+                  <p className="text-3xl font-black text-slate-900">{results?.totalPayments.toLocaleString()} ₽</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs font-black uppercase text-slate-400">Эфф. ставка</p>
+                  <p className="text-2xl font-black text-emerald-600">{results?.effectiveRate.toFixed(1)}%</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="space-y-8">
+            {/* Авансовые платежи */}
+            <Card className="shadow-xl border-none">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-primary" /> Авансовые платежи
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {results?.quarterResults.map((q, i) => (
+                  <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border transition-all hover:bg-white hover:shadow-sm">
+                    <div className="flex items-center gap-4">
+                      <div className={cn(
+                        "h-10 w-10 rounded-xl flex items-center justify-center font-bold text-xs",
+                        i === 0 ? "bg-emerald-100 text-emerald-700" : "bg-primary/10 text-primary"
+                      )}>
+                        Q{q.quarter}
+                      </div>
+                      <div>
+                        <p className="font-bold text-sm text-slate-800">
+                          {q.quarter === 4 ? 'Год (до 28.04)' : `${q.quarter} кв. (до 28.${(q.quarter * 3 + 1).toString().padStart(2, '0')})`}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
+                          {q.quarter === 4 ? 'Итоговая доплата' : 'Авансовый платеж'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-6">
+                      <div className="text-right">
+                        <p className="font-black text-slate-900">{q.advancePayment.toLocaleString()} ₽</p>
+                      </div>
+                      <Badge variant={i === 0 ? 'default' : 'secondary'} className={cn(
+                        "rounded-lg px-2",
+                        i === 0 ? "bg-emerald-500" : i === 1 ? "bg-amber-400" : "bg-slate-200 text-slate-500"
+                      )}>
+                        {i === 0 ? 'Уплачен' : i === 1 ? 'Скоро' : 'Будет'}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
               </CardContent>
             </Card>
 
-            <div className="p-6 bg-accent/5 rounded-3xl border border-accent/10 space-y-4">
-              <h4 className="font-bold text-sm flex items-center gap-2">
-                <Info className="h-4 w-4 text-accent" /> Особенности 2025
-              </h4>
-              <ul className="text-xs space-y-2 text-slate-600 list-disc pl-4">
-                <li>Фиксированный взнос вырос до 53 658 ₽</li>
-                <li>МРОТ составляет 22 440 ₽</li>
-                <li>Вычет взносов по начислению (без факта оплаты)</li>
-              </ul>
-            </div>
+            {/* Календарь платежей */}
+            <Card className="shadow-xl border-none bg-slate-900 text-white">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2 text-white">
+                  <CalendarDays className="h-5 w-5 text-primary" /> Календарь платежей
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {results?.paymentSchedule.map((item, idx) => (
+                    <div key={idx} className="flex items-center justify-between py-2 border-b border-white/10 last:border-0">
+                      <div className="flex items-center gap-3">
+                        <Circle className={cn(
+                          "h-2 w-2",
+                          item.type === 'tax' ? "fill-primary text-primary" : 
+                          item.type === 'advance' ? "fill-amber-400 text-amber-400" : "fill-emerald-400 text-emerald-400"
+                        )} />
+                        <div>
+                          <p className="text-xs font-bold text-white/90">{item.description}</p>
+                          <p className="text-[10px] font-bold text-white/40 uppercase tracking-tighter">{item.date}</p>
+                        </div>
+                      </div>
+                      <span className="font-black text-sm">{item.amount.toLocaleString()} ₽</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-6 p-4 bg-white/5 rounded-2xl border border-white/10 flex items-start gap-3">
+                   <Info className="h-5 w-5 text-primary shrink-0" />
+                   <p className="text-[10px] text-white/60 leading-relaxed font-medium">
+                     С 2024 года все налоги уплачиваются через Единый Налоговый Счет (ЕНС). Указанные сроки — крайние даты списания средств с ЕНП.
+                   </p>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>
