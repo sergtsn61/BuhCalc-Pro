@@ -2,15 +2,13 @@
 "use client";
 
 import React, { useState } from 'react';
-import { AppLayout } from '@/components/layout/AppLayout';
 import { useStore } from '@/lib/store';
 import { calculateTaxes } from '@/lib/tax-logic';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Calculator, Trash2, Save, Info } from 'lucide-react';
+import { Calculator, Info } from 'lucide-react';
 import { TaxPeriod, QuarterData } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -24,7 +22,7 @@ export default function TrackingPage() {
   const getQuarterData = (period: TaxPeriod): QuarterData => {
     return tracking.find(q => q.period === period) || {
       period,
-      year: 2024,
+      year: profile.year,
       revenue: 0,
       expenses: 0,
       ndsIncoming: 0,
@@ -44,7 +42,7 @@ export default function TrackingPage() {
     } else {
       const newData: QuarterData = {
         period,
-        year: 2024,
+        year: profile.year,
         revenue: 0,
         expenses: 0,
         ndsIncoming: 0,
@@ -194,27 +192,25 @@ export default function TrackingPage() {
   };
 
   return (
-    <AppLayout>
-      <div className="space-y-8">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Учет за 2024 год</h1>
-          <p className="text-muted-foreground">Вносите данные поквартально для получения точных налоговых обязательств.</p>
-        </div>
-
-        <Tabs defaultValue="Q1" onValueChange={(val: any) => setActiveTab(val)}>
-          <TabsList className="bg-muted p-1 rounded-2xl h-14 mb-8">
-            <TabsTrigger value="Q1" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-primary data-[state=active]:text-white">1 Квартал</TabsTrigger>
-            <TabsTrigger value="Q2" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-primary data-[state=active]:text-white">2 Квартал</TabsTrigger>
-            <TabsTrigger value="Q3" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-primary data-[state=active]:text-white">3 Квартал</TabsTrigger>
-            <TabsTrigger value="Q4" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-primary data-[state=active]:text-white">4 Квартал</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="Q1">{renderForm('Q1')}</TabsContent>
-          <TabsContent value="Q2">{renderForm('Q2')}</TabsContent>
-          <TabsContent value="Q3">{renderForm('Q3')}</TabsContent>
-          <TabsContent value="Q4">{renderForm('Q4')}</TabsContent>
-        </Tabs>
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Учет за {profile.year} год</h1>
+        <p className="text-muted-foreground">Вносите данные поквартально для получения точных налоговых обязательств.</p>
       </div>
-    </AppLayout>
+
+      <Tabs defaultValue="Q1" onValueChange={(val: any) => setActiveTab(val)}>
+        <TabsList className="bg-muted p-1 rounded-2xl h-14 mb-8">
+          <TabsTrigger value="Q1" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-primary data-[state=active]:text-white">1 Квартал</TabsTrigger>
+          <TabsTrigger value="Q2" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-primary data-[state=active]:text-white">2 Квартал</TabsTrigger>
+          <TabsTrigger value="Q3" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-primary data-[state=active]:text-white">3 Квартал</TabsTrigger>
+          <TabsTrigger value="Q4" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-primary data-[state=active]:text-white">4 Квартал</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="Q1">{renderForm('Q1')}</TabsContent>
+        <TabsContent value="Q2">{renderForm('Q2')}</TabsContent>
+        <TabsContent value="Q3">{renderForm('Q3')}</TabsContent>
+        <TabsContent value="Q4">{renderForm('Q4')}</TabsContent>
+      </Tabs>
+    </div>
   );
 }
