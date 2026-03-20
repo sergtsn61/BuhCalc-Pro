@@ -22,12 +22,16 @@ import {
   ShieldCheck,
   Receipt,
   FileText,
-  PieChart
+  PieChart,
+  ArrowUpRight,
+  ArrowDownRight,
+  LayoutDashboard
 } from 'lucide-react';
 import { EmployeeSalary, OSONOQuarterData } from '@/types/calculations';
 
 export default function OOONdsPage() {
   const { profile, tracking, updateProfile, updateTracking, isLoaded } = useStore();
+  const [inputMode, setInputMode] = useState<'withNDS' | 'withoutNDS'>('withNDS');
   
   const [employees, setEmployees] = useState<EmployeeSalary[]>([
     { id: '1', name: 'Генеральный директор', salary: 250000, isActive: true },
@@ -111,51 +115,68 @@ export default function OOONdsPage() {
             <p className="text-slate-500 max-w-lg">Профессиональный расчёт налогов ОСНО: НДС, прибыль и зарплаты в 2025 году.</p>
           </div>
 
-          <div className="flex items-center gap-3 bg-white p-3 rounded-2xl border shadow-sm border-slate-200/60">
-            <div className="flex items-center gap-3 px-3">
-               <Label className="text-[10px] font-black uppercase text-slate-400">Льготы МСП (взносы 15%)</Label>
-               <Switch 
-                 checked={profile.isSmallBusiness} 
-                 onCheckedChange={(val) => updateProfile({ isSmallBusiness: val })} 
-               />
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex items-center gap-3 bg-white p-3 rounded-2xl border shadow-sm border-slate-200/60">
+              <div className="flex items-center gap-3 px-3">
+                 <Label className="text-[10px] font-black uppercase text-slate-400">Льготы МСП (15%)</Label>
+                 <Switch 
+                   checked={profile.isSmallBusiness} 
+                   onCheckedChange={(val) => updateProfile({ isSmallBusiness: val })} 
+                 />
+              </div>
+              <div className="flex items-center gap-3 px-3 border-l">
+                 <Label className="text-[10px] font-black uppercase text-slate-400">Цены с НДС</Label>
+                 <Switch 
+                   checked={inputMode === 'withNDS'} 
+                   onCheckedChange={(val) => setInputMode(val ? 'withNDS' : 'withoutNDS')} 
+                 />
+              </div>
             </div>
           </div>
         </div>
 
-        <Tabs defaultValue="finance" className="w-full">
-          <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 mb-8 shadow-inner overflow-x-auto">
-            <TabsTrigger value="finance" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
-              <Calculator className="h-4 w-4 mr-2" /> Финансы
+        <Tabs defaultValue="income" className="w-full">
+          <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 mb-8 shadow-inner flex overflow-x-auto no-scrollbar">
+            <TabsTrigger value="income" className="rounded-xl px-4 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none flex-1">
+              <ArrowUpRight className="h-4 w-4 mr-2" /> Доходы
             </TabsTrigger>
-            <TabsTrigger value="employees" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+            <TabsTrigger value="expenses" className="rounded-xl px-4 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none flex-1">
+              <ArrowDownRight className="h-4 w-4 mr-2" /> Расходы
+            </TabsTrigger>
+            <TabsTrigger value="employees" className="rounded-xl px-4 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none flex-1">
               <Users className="h-4 w-4 mr-2" /> Персонал
             </TabsTrigger>
-            <TabsTrigger value="nds" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+            <TabsTrigger value="nds" className="rounded-xl px-4 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none flex-1">
               <ShieldCheck className="h-4 w-4 mr-2" /> НДС
             </TabsTrigger>
-            <TabsTrigger value="profit" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+            <TabsTrigger value="profit" className="rounded-xl px-4 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none flex-1">
               <PieChart className="h-4 w-4 mr-2" /> Прибыль
             </TabsTrigger>
-            <TabsTrigger value="results" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
-              <TrendingUp className="h-4 w-4 mr-2" /> Итоги
+            <TabsTrigger value="results" className="rounded-xl px-4 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none flex-1">
+              <LayoutDashboard className="h-4 w-4 mr-2" /> Итоги
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="finance" className="space-y-6">
+          <TabsContent value="income" className="space-y-6">
             <Card className="shadow-xl border-none">
               <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg text-primary">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <CardTitle>Операционные показатели</CardTitle>
-                    <CardDescription>Введите суммы выручки и закупок с учётом НДС.</CardDescription>
-                  </div>
-                </div>
+                <CardTitle>Выручка компании</CardTitle>
+                <CardDescription>Укажите суммы продаж {inputMode === 'withNDS' ? 'с учетом НДС' : 'без НДС'}</CardDescription>
               </CardHeader>
               <CardContent>
-                <OSNOIncomeForm data={osnoTracking} onUpdate={handleUpdate} />
+                <OSNOIncomeForm data={osnoTracking} onUpdate={handleUpdate} mode="income" />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="expenses" className="space-y-6">
+            <Card className="shadow-xl border-none">
+              <CardHeader>
+                <CardTitle>Операционные затраты</CardTitle>
+                <CardDescription>Закупки у поставщиков {inputMode === 'withNDS' ? 'с НДС' : 'без НДС'} и прочие расходы</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <OSNOIncomeForm data={osnoTracking} onUpdate={handleUpdate} mode="expenses" />
               </CardContent>
             </Card>
           </TabsContent>
