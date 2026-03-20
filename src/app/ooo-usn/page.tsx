@@ -9,19 +9,15 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { OOOIncomeForm } from '@/components/calculators/ooo/OOOIncomeForm';
 import { OOOResultPanel } from '@/components/calculators/ooo/OOOResultPanel';
-import { Input } from '@/components/ui/input';
+import { USNSalaryBlock } from '@/components/calculators/ooo/USNSalaryBlock';
 import { 
   Building2, 
   Users, 
   Wallet, 
-  Plus, 
-  Trash2, 
   Calculator,
-  ArrowRight,
   TrendingUp,
   Coins
 } from 'lucide-react';
@@ -29,9 +25,10 @@ import { EmployeeSalary, OOOQuarterData } from '@/types/calculations';
 
 export default function OOOUsnPage() {
   const { profile, tracking, updateProfile, isLoaded } = useStore();
+  
   const [employees, setEmployees] = useState<EmployeeSalary[]>([
-    { id: '1', name: 'Директор', salary: 100000, isActive: true },
-    { id: '2', name: 'Бухгалтер', salary: 70000, isActive: true },
+    { id: '1', name: 'Генеральный директор', salary: 120000, isActive: true },
+    { id: '2', name: 'Главный бухгалтер', salary: 85000, isActive: true },
   ]);
 
   const oooTracking = useMemo(() => {
@@ -50,7 +47,7 @@ export default function OOOUsnPage() {
   }, [tracking]);
 
   const addEmployee = () => {
-    setEmployees([...employees, { id: Date.now().toString(), name: 'Новый сотрудник', salary: 50000, isActive: true }]);
+    setEmployees([...employees, { id: Date.now().toString(), name: 'Новый сотрудник', salary: 60000, isActive: true }]);
   };
 
   const removeEmployee = (id: string) => {
@@ -131,7 +128,7 @@ export default function OOOUsnPage() {
               <CardContent>
                 <OOOIncomeForm 
                   data={oooTracking} 
-                  onUpdate={() => {}} // В данном MVP используем упрощенный стор
+                  onUpdate={() => {}} 
                   taxSystem={profile.taxSystem} 
                 />
               </CardContent>
@@ -139,82 +136,13 @@ export default function OOOUsnPage() {
           </TabsContent>
 
           <TabsContent value="employees">
-            <div className="grid lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 space-y-6">
-                <Card className="shadow-xl border-none">
-                  <CardHeader className="flex flex-row items-center justify-between">
-                    <div>
-                      <CardTitle>Список сотрудников</CardTitle>
-                      <CardDescription>Настройка окладов для расчета НДФЛ и взносов</CardDescription>
-                    </div>
-                    <Button onClick={addEmployee} size="sm" className="rounded-xl gap-2">
-                      <Plus className="h-4 w-4" /> Добавить
-                    </Button>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {employees.map((emp) => (
-                      <div key={emp.id} className="flex flex-wrap items-center gap-4 p-4 bg-slate-50 rounded-2xl border group hover:border-primary/20 transition-all">
-                        <div className="flex-1 min-w-[200px]">
-                          <Input 
-                            value={emp.name} 
-                            onChange={(e) => updateEmployee(emp.id, 'name', e.target.value)}
-                            className="bg-transparent border-none font-bold p-0 h-8 focus-visible:ring-0"
-                          />
-                        </div>
-                        <div className="w-32">
-                          <Label className="text-[10px] font-black uppercase text-slate-400">Оклад</Label>
-                          <Input 
-                            type="number" 
-                            value={emp.salary} 
-                            onChange={(e) => updateEmployee(emp.id, 'salary', Number(e.target.value))}
-                            className="h-8 rounded-lg font-bold"
-                          />
-                        </div>
-                        <div className="flex items-center gap-4">
-                          <Switch 
-                            checked={emp.isActive} 
-                            onCheckedChange={(val) => updateEmployee(emp.id, 'isActive', val)} 
-                          />
-                          <Button variant="ghost" size="icon" onClick={() => removeEmployee(emp.id)} className="text-slate-400 hover:text-red-500">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              </div>
-
-              <div className="space-y-6">
-                 <Card className="shadow-2xl border-none bg-slate-900 text-white rounded-[2rem]">
-                   <CardHeader>
-                     <CardTitle className="text-white flex items-center gap-2">
-                       <Coins className="h-5 w-5 text-emerald-400" /> Итого по ФОТ
-                     </CardTitle>
-                   </CardHeader>
-                   <CardContent className="space-y-6">
-                     <div className="flex justify-between items-end border-b border-white/10 pb-4">
-                        <span className="text-sm text-white/60">Чистыми на руки (мес)</span>
-                        <span className="text-xl font-bold">{(results?.totalSalary ? (results.totalSalary - results.totalNDFL) / 12 : 0).toLocaleString()} ₽</span>
-                     </div>
-                     <div className="flex justify-between items-end border-b border-white/10 pb-4">
-                        <span className="text-sm text-white/60">НДФЛ (мес)</span>
-                        <span className="text-xl font-bold text-amber-400">{(results?.totalNDFL ? results.totalNDFL / 12 : 0).toLocaleString()} ₽</span>
-                     </div>
-                     <div className="flex justify-between items-end border-b border-white/10 pb-4">
-                        <span className="text-sm text-white/60">Взносы (мес)</span>
-                        <span className="text-xl font-bold text-emerald-400">{(results?.totalContributions ? results.totalContributions / 12 : 0).toLocaleString()} ₽</span>
-                     </div>
-                     <div className="pt-4">
-                        <p className="text-[10px] font-black uppercase text-white/30 tracking-widest">Общие затраты на ФОТ в месяц</p>
-                        <p className="text-3xl font-black text-white mt-1">
-                          {(results?.totalSalaryExpenses ? results.totalSalaryExpenses / 12 : 0).toLocaleString()} ₽
-                        </p>
-                     </div>
-                   </CardContent>
-                 </Card>
-              </div>
-            </div>
+            <USNSalaryBlock 
+              employees={employees}
+              isSmallBusiness={profile.isSmallBusiness}
+              onAdd={addEmployee}
+              onRemove={removeEmployee}
+              onUpdate={updateEmployee}
+            />
           </TabsContent>
 
           <TabsContent value="results">
