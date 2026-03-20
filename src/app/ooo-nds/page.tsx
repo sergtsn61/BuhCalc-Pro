@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useMemo, useState } from 'react';
@@ -11,6 +12,8 @@ import { Switch } from '@/components/ui/switch';
 import { OSNOIncomeForm } from '@/components/calculators/osno/OSNOIncomeForm';
 import { OSNOResultPanel } from '@/components/calculators/osno/OSNOResultPanel';
 import { USNSalaryBlock } from '@/components/calculators/ooo/USNSalaryBlock';
+import { NDSCalculationBlock } from '@/components/calculators/osno/NDSCalculationBlock';
+import { ProfitTaxBlock } from '@/components/calculators/osno/ProfitTaxBlock';
 import { 
   Factory, 
   Users, 
@@ -18,7 +21,8 @@ import {
   TrendingUp, 
   ShieldCheck,
   Receipt,
-  FileText
+  FileText,
+  PieChart
 } from 'lucide-react';
 import { EmployeeSalary, OSONOQuarterData } from '@/types/calculations';
 
@@ -31,7 +35,6 @@ export default function OOONdsPage() {
     { id: '3', name: 'Главный бухгалтер', salary: 120000, isActive: true },
   ]);
 
-  // Маппинг данных из стора в формат ОСНО
   const osnoTracking = useMemo(() => {
     const quarters = [1, 2, 3, 4];
     return quarters.map(q => {
@@ -42,7 +45,7 @@ export default function OOONdsPage() {
         expensesWithNDS: existing?.expenses || 0,
         salaryExpenses: existing?.salaryFund || 0,
         contributionExpenses: existing?.paidContributions || 0,
-        otherExpensesNoNDS: existing?.ndsIncoming || 0, // временно используем это поле для прочих расходов
+        otherExpensesNoNDS: existing?.ndsIncoming || 0,
         revenueWithoutNDS: 0,
         ndsFromSales: 0,
         expensesWithoutNDS: 0,
@@ -56,7 +59,6 @@ export default function OOONdsPage() {
     const newTracking = [...tracking];
     const index = newTracking.findIndex(t => t.period === period);
     
-    // Определяем в какое поле стора сохранять
     let storeField: any = null;
     if (field === 'revenueWithNDS') storeField = 'revenue';
     if (field === 'expensesWithNDS') storeField = 'expenses';
@@ -122,14 +124,20 @@ export default function OOONdsPage() {
 
         <Tabs defaultValue="finance" className="w-full">
           <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 mb-8 shadow-inner overflow-x-auto">
-            <TabsTrigger value="finance" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+            <TabsTrigger value="finance" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
               <Calculator className="h-4 w-4 mr-2" /> Финансы
             </TabsTrigger>
-            <TabsTrigger value="employees" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+            <TabsTrigger value="employees" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
               <Users className="h-4 w-4 mr-2" /> Персонал
             </TabsTrigger>
-            <TabsTrigger value="results" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
-              <TrendingUp className="h-4 w-4 mr-2" /> Результаты
+            <TabsTrigger value="nds" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+              <ShieldCheck className="h-4 w-4 mr-2" /> НДС
+            </TabsTrigger>
+            <TabsTrigger value="profit" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+              <PieChart className="h-4 w-4 mr-2" /> Прибыль
+            </TabsTrigger>
+            <TabsTrigger value="results" className="rounded-xl px-6 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+              <TrendingUp className="h-4 w-4 mr-2" /> Итоги
             </TabsTrigger>
           </TabsList>
 
@@ -142,7 +150,7 @@ export default function OOONdsPage() {
                   </div>
                   <div>
                     <CardTitle>Операционные показатели</CardTitle>
-                    <CardDescription>Введите суммы выручки и закупок с учётом НДС для корректного выделения налога.</CardDescription>
+                    <CardDescription>Введите суммы выручки и закупок с учётом НДС.</CardDescription>
                   </div>
                 </div>
               </CardHeader>
@@ -160,6 +168,14 @@ export default function OOONdsPage() {
               onRemove={(id) => setEmployees(employees.filter(e => e.id !== id))}
               onUpdate={(id, field, val) => setEmployees(employees.map(e => e.id === id ? { ...e, [field]: val } : e))}
             />
+          </TabsContent>
+
+          <TabsContent value="nds">
+            <NDSCalculationBlock results={results} />
+          </TabsContent>
+
+          <TabsContent value="profit">
+            <ProfitTaxBlock results={results} />
           </TabsContent>
 
           <TabsContent value="results">
