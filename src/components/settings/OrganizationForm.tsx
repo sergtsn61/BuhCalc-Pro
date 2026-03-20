@@ -16,12 +16,10 @@ export function OrganizationForm() {
   const { profile, updateProfile } = useSettingsStore();
   const { toast } = useToast();
   
-  // Локальное состояние для немедленного отклика и валидации
   const [formData, setFormData] = useState(profile);
   const [innError, setInnError] = useState<string | undefined>();
   const isInitialMount = useRef(true);
 
-  // Логика доступных систем налогообложения
   const getAvailableTaxSystems = (type: LegalEntityType): { value: TaxSystem; label: string }[] => {
     switch (type) {
       case 'IP':
@@ -43,7 +41,6 @@ export function OrganizationForm() {
     }
   };
 
-  // Валидация ИНН
   const validateInn = (inn: string, type: LegalEntityType) => {
     if (!inn) return undefined;
     const digitsOnly = inn.replace(/\D/g, '');
@@ -54,7 +51,6 @@ export function OrganizationForm() {
     }
   };
 
-  // Эффект для автоматической смены системы налогообложения при смене типа
   useEffect(() => {
     if (formData.legalEntityType === 'OOO_NDS' && formData.taxSystem !== 'osno') {
       setFormData(prev => ({ ...prev, taxSystem: 'osno' }));
@@ -63,7 +59,6 @@ export function OrganizationForm() {
     }
   }, [formData.legalEntityType]);
 
-  // Эффект для дебаунс-автосохранения
   useEffect(() => {
     if (isInitialMount.current) {
       isInitialMount.current = false;
@@ -74,7 +69,6 @@ export function OrganizationForm() {
     setInnError(error);
 
     const timer = setTimeout(() => {
-      // Сохраняем только если данные изменились и нет критических ошибок (кроме пустых полей)
       updateProfile(formData);
       
       toast({
@@ -223,7 +217,7 @@ export function OrganizationForm() {
 
           <div className={cn(
             "flex items-center justify-between p-4 bg-slate-50/50 rounded-2xl border border-slate-100 transition-all",
-            !formData.hasEmployees && "opacity-0 pointer-events-none translate-x-4"
+            !formData.hasEmployees && "opacity-0 pointer-events-none translate-x-4 h-0 overflow-hidden"
           )}>
             <Label className="font-bold text-slate-800">Количество сотрудников</Label>
             <div className="w-24">

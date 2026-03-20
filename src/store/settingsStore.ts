@@ -1,28 +1,29 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { BusinessProfile, TaxRates, AppSettings, QuarterData } from '@/lib/types';
+import { TAX_RATES_2025 } from '@/utils/tax/constants';
 
 export const DEFAULT_TAX_RATES: TaxRates = {
-  usnIncomeRate: 6,
-  usnIncomeExpenseRate: 15,
-  usnMinTaxRate: 1,
-  ndsRate: 20,
-  ndsReducedRate: 10,
-  profitTaxRate: 20,
-  profitTaxFederal: 3,
-  profitTaxRegional: 17,
-  ndflRate: 13,
-  ndflHighRate: 15,
-  pensionRate: 22,
-  medicalRate: 5.1,
-  socialRate: 2.9,
-  accidentRate: 0.2,
-  unifiedRate: 30,
-  unifiedReducedRate: 15,
-  unifiedLimit: 2225000,
-  ipFixedContribution: 49500,
-  ipAdditionalPensionRate: 1,
-  ipPensionMax: 250000,
+  usnIncomeRate: TAX_RATES_2025.USN_INCOME,
+  usnIncomeExpenseRate: TAX_RATES_2025.USN_INCOME_EXPENSE,
+  usnMinTaxRate: TAX_RATES_2025.USN_MIN_TAX,
+  ndsRate: TAX_RATES_2025.NDS_STANDARD,
+  ndsReducedRate: TAX_RATES_2025.NDS_REDUCED,
+  profitTaxRate: TAX_RATES_2025.PROFIT_TAX,
+  profitTaxFederal: TAX_RATES_2025.PROFIT_TAX_FEDERAL,
+  profitTaxRegional: TAX_RATES_2025.PROFIT_TAX_REGIONAL,
+  ndflRate: TAX_RATES_2025.NDFL_STANDARD,
+  ndflHighRate: TAX_RATES_2025.NDFL_HIGH,
+  pensionRate: TAX_RATES_2025.PENSION_RATE,
+  medicalRate: TAX_RATES_2025.MEDICAL_RATE,
+  socialRate: TAX_RATES_2025.SOCIAL_RATE,
+  accidentRate: TAX_RATES_2025.ACCIDENT_RATE_DEFAULT,
+  unifiedRate: TAX_RATES_2025.UNIFIED_RATE,
+  unifiedReducedRate: TAX_RATES_2025.UNIFIED_REDUCED_RATE,
+  unifiedLimit: TAX_RATES_2025.UNIFIED_LIMIT_2025,
+  ipFixedContribution: TAX_RATES_2025.IP_FIXED_2025,
+  ipAdditionalPensionRate: TAX_RATES_2025.IP_ADDITIONAL_PENSION_RATE,
+  ipPensionMax: TAX_RATES_2025.IP_ADDITIONAL_PENSION_MAX,
 };
 
 const DEFAULT_PROFILE: BusinessProfile = {
@@ -31,8 +32,8 @@ const DEFAULT_PROFILE: BusinessProfile = {
   legalEntityType: 'IP',
   taxSystem: 'usn-6',
   region: '77',
-  year: 2024,
-  currentQuarter: 'q4',
+  year: 2025,
+  currentQuarter: 'q1',
   hasEmployees: false,
   employeeCount: 0,
   isSmallBusiness: true,
@@ -97,7 +98,6 @@ export const useSettingsStore = create<SettingsState>()(
   )
 );
 
-// Селекторы для удобного использования
 export const selectProfile = (state: SettingsState) => state.profile;
 export const selectTracking = (state: SettingsState) => state.tracking;
 export const selectSettings = (state: SettingsState) => state.settings;
