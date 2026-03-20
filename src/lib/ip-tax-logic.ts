@@ -1,3 +1,4 @@
+
 import { IPCalculationInput, IPCalculationResult, QuarterResult, PaymentScheduleItem } from '@/types/calculations';
 import { TAX_RATES_2025 } from '@/utils/tax/constants';
 
@@ -20,7 +21,9 @@ export function calculateIPTaxes(input: IPCalculationInput): IPCalculationResult
   let cumulativeExpenses = 0;
   let cumulativeAdvancesPaid = 0;
   
-  const quarterResults: QuarterResult[] = quarters.map((q) => {
+  const quarterResults: QuarterResult[] = [1, 2, 3, 4].map((qNum) => {
+    const q = quarters.find(item => item.quarter === qNum) || { quarter: qNum as any, income: 0, expenses: 0, paidContributions: 0, paidTaxAdvance: 0 };
+    
     cumulativeIncome += q.income;
     cumulativeExpenses += q.expenses;
     
@@ -53,15 +56,15 @@ export function calculateIPTaxes(input: IPCalculationInput): IPCalculationResult
     cumulativeAdvancesPaid += currentAdvance;
 
     return {
-      quarter: q.quarter,
+      quarter: qNum as 1|2|3|4,
       income: q.income,
       expenses: q.expenses,
       taxBase,
       calculatedTax: currentAdvance,
       cumulativeIncome,
       cumulativeTax: netTaxCumulative,
-      deductionAvailable: deduction,
-      advanceToPay: currentAdvance
+      deduction: deduction,
+      advancePayment: currentAdvance
     };
   });
 
@@ -87,11 +90,11 @@ export function calculateIPTaxes(input: IPCalculationInput): IPCalculationResult
 
   // 4. Календарь платежей
   const schedule: PaymentScheduleItem[] = [
-    { date: '28.04.2025', description: 'Аванс УСН за 1 квартал', amount: quarterResults[0].advanceToPay, type: 'advance', status: 'upcoming' },
-    { date: '28.07.2025', description: 'Аванс УСН за 2 квартал', amount: quarterResults[1].advanceToPay, type: 'advance', status: 'upcoming' },
-    { date: '28.10.2025', description: 'Аванс УСН за 3 квартал', amount: quarterResults[2].advanceToPay, type: 'advance', status: 'upcoming' },
+    { date: '28.04.2025', description: 'Аванс УСН за 1 квартал', amount: quarterResults[0].advancePayment, type: 'advance', status: 'upcoming' },
+    { date: '28.07.2025', description: 'Аванс УСН за 2 квартал', amount: quarterResults[1].advancePayment, type: 'advance', status: 'upcoming' },
+    { date: '28.10.2025', description: 'Аванс УСН за 3 квартал', amount: quarterResults[2].advancePayment, type: 'advance', status: 'upcoming' },
     { date: '31.12.2025', description: 'Фиксированные взносы ИП (крайний срок)', amount: fixedPart, type: 'contribution', status: 'upcoming' },
-    { date: '28.04.2026', description: 'Налог УСН за 2025 год (итого)', amount: quarterResults[3].advanceToPay, type: 'tax', status: 'upcoming' },
+    { date: '28.04.2026', description: 'Налог УСН за 2025 год (итого)', amount: quarterResults[3].advancePayment, type: 'tax', status: 'upcoming' },
     { date: '01.07.2026', description: 'Доп. взнос 1% свыше 300к', amount: finalAdditionalPart, type: 'contribution', status: 'upcoming' },
   ];
 
@@ -100,16 +103,16 @@ export function calculateIPTaxes(input: IPCalculationInput): IPCalculationResult
     totalIncome,
     totalExpenses,
     taxBase: quarterResults[3].taxBase,
-    totalCalculatedTax,
+    calculatedTax: totalCalculatedTax,
     fixedContributions: fixedPart,
     additionalPension: finalAdditionalPart,
     totalContributions,
-    totalTaxDeduction: quarterResults[3].deductionAvailable,
-    finalTaxToPay,
-    totalFiscalLoad,
-    isMinTaxApplied,
-    minTaxAmount,
-    effectiveTaxRate,
+    taxDeduction: quarterResults[3].deduction,
+    taxToPay: finalTaxToPay,
+    totalPayments: totalFiscalLoad,
+    effectiveRate: effectiveTaxRate,
+    minTax: minTaxAmount,
+    useMinTax: isMinTaxApplied,
     paymentSchedule: schedule.filter(s => s.amount > 0)
   };
 }
