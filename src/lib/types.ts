@@ -79,5 +79,6 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'contributions', label: 'Взносы', icon: '💰', path: '/contributions' },
   { id: 'assistant', label: 'AI Помощник', icon: '🤖', path: '/assistant' },
   { id: 'export', label: 'Экспорт', icon: '📄', path: '/export' },
+  { id: 'ui-showcase', label: 'Витрина UI', icon: '🎨', path: '/ui-showcase' },
   { id: 'settings', label: 'Настройки', icon: '⚙️', path: '/settings' },
 ];
