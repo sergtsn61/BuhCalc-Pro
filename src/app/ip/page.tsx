@@ -11,15 +11,14 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NumberInput } from '@/components/ui/number-input';
+import { IPResultPanel } from '@/components/calculators/ip/IPResultPanel';
 import { 
   User, 
   BarChart3, 
-  Wallet, 
   CalendarDays, 
   ArrowUpRight, 
   ShieldCheck, 
   Info,
-  CheckCircle2,
   Clock,
   Circle
 } from 'lucide-react';
@@ -58,7 +57,6 @@ export default function IPPage() {
   const results = useMemo(() => {
     if (!isLoaded) return null;
     
-    // Подготовка входа для калькулятора
     const inputQuarters = currentTracking.map((t, idx) => ({
       quarter: (idx + 1) as 1 | 2 | 3 | 4,
       income: t.revenue,
@@ -191,76 +189,7 @@ export default function IPPage() {
 
         <div className="grid lg:grid-cols-2 gap-8">
           {/* Результаты расчета */}
-          <Card className="shadow-xl border-none">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-primary" /> Результаты расчёта
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-8">
-              <div className="space-y-4">
-                <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                   📊 Налог УСН
-                </h3>
-                <div className="space-y-3 pl-4 border-l-2 border-slate-100">
-                   <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">Доходы за год:</span>
-                      <span className="font-bold">{results?.totalIncome.toLocaleString()} ₽</span>
-                   </div>
-                   <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">Налоговая база:</span>
-                      <span className="font-bold">{results?.taxBase.toLocaleString()} ₽</span>
-                   </div>
-                   <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">Начисленный налог:</span>
-                      <span className="font-bold">{results?.calculatedTax.toLocaleString()} ₽</span>
-                   </div>
-                   <div className="flex justify-between items-center text-sm text-emerald-600">
-                      <span className="font-medium">Вычет (взносы):</span>
-                      <span className="font-bold">-{results?.taxDeduction.toLocaleString()} ₽</span>
-                   </div>
-                   <div className="flex justify-between items-center pt-2 mt-2 border-t border-dashed">
-                      <span className="font-bold text-slate-800">Налог к уплате:</span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xl font-black text-primary">{results?.taxToPay.toLocaleString()} ₽</span>
-                        <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-                      </div>
-                   </div>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                   💰 Страховые взносы
-                </h3>
-                <div className="space-y-3 pl-4 border-l-2 border-slate-100">
-                   <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">Фиксированные:</span>
-                      <span className="font-bold">{results?.fixedContributions.toLocaleString()} ₽</span>
-                   </div>
-                   <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">1% сверх 300 000:</span>
-                      <span className="font-bold">{results?.additionalPension.toLocaleString()} ₽</span>
-                   </div>
-                   <div className="flex justify-between items-center pt-2 mt-2 border-t border-dashed">
-                      <span className="font-bold text-slate-800">Итого взносов:</span>
-                      <span className="text-lg font-bold text-slate-900">{results?.totalContributions.toLocaleString()} ₽</span>
-                   </div>
-                </div>
-              </div>
-
-              <div className="pt-6 border-t-2 border-slate-100 flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-black uppercase text-slate-400">Итого к уплате</p>
-                  <p className="text-3xl font-black text-slate-900">{results?.totalPayments.toLocaleString()} ₽</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs font-black uppercase text-slate-400">Эфф. ставка</p>
-                  <p className="text-2xl font-black text-emerald-600">{results?.effectiveRate.toFixed(1)}%</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <IPResultPanel results={results} />
 
           <div className="space-y-8">
             {/* Авансовые платежи */}
