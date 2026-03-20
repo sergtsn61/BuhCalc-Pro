@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from 'react';
@@ -6,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   Calculator, 
-  ChevronLeft,
   LayoutDashboard,
   Settings,
   User,
@@ -28,6 +26,7 @@ import {
   useSidebar,
   SidebarRail
 } from '@/components/ui/sidebar';
+import { NAV_ITEMS } from '@/lib/types';
 
 const iconMap: Record<string, any> = {
   dashboard: LayoutDashboard,
@@ -40,17 +39,15 @@ const iconMap: Record<string, any> = {
   assistant: MessageSquareQuote,
 };
 
-import { NAV_ITEMS } from '@/lib/types';
-
 export function AppSidebar() {
   const pathname = usePathname();
-  const { state, toggleSidebar } = useSidebar();
+  const { state } = useSidebar();
   const isCollapsed = state === 'collapsed';
 
   return (
     <Sidebar 
       collapsible="icon" 
-      className="border-r border-slate-200 bg-white shadow-[1px_0_10px_rgba(0,0,0,0.02)] transition-all duration-300"
+      className="border-r border-slate-200 bg-white shadow-[4px_0_24px_rgba(0,0,0,0.02)] transition-all duration-300"
       style={{ 
         width: isCollapsed ? '72px' : '260px' 
       } as React.CSSProperties}
@@ -118,7 +115,7 @@ export function AppSidebar() {
               BuhCalc v0.1.2
             </span>
           )}
-          <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+          <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
         </div>
       </SidebarFooter>
       <SidebarRail />
