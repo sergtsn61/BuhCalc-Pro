@@ -1,10 +1,10 @@
-
 "use client";
 
 import React, { useMemo } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useStore } from '@/lib/store';
 import { calculateTaxes } from '@/lib/tax-logic';
+import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';

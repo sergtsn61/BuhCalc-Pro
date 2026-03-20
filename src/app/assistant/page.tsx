@@ -1,10 +1,10 @@
-
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useStore } from '@/lib/store';
 import { aiTaxClarificationAssistant } from '@/ai/flows/ai-tax-clarification-assistant';
+import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
