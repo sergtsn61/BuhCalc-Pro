@@ -27,6 +27,7 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 
 export default function Dashboard() {
   const { profile, tracking, isLoaded } = useStore();
@@ -73,119 +74,129 @@ export default function Dashboard() {
 
   return (
     <AppLayout>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
-          <div className="p-6">
-            <div className="flex flex-row items-center justify-between pb-2">
-              <h3 className="text-sm font-medium text-muted-foreground uppercase">Выручка за период</h3>
-              <Wallet className="h-5 w-5 text-primary" />
-            </div>
-            <div className="text-2xl font-bold">{stats?.revenue.toLocaleString()} ₽</div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              <ArrowUpRight className="h-3 w-3 text-green-500" /> +12% к прошлому кварталу
-            </p>
-          </div>
-        </Card>
-        
-        <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
-          <div className="p-6">
-            <div className="flex flex-row items-center justify-between pb-2">
-              <h3 className="text-sm font-medium text-muted-foreground uppercase">Налоги и взносы</h3>
-              <ShieldCheck className="h-5 w-5 text-accent" />
-            </div>
-            <div className="text-2xl font-bold">{stats?.tax.toLocaleString()} ₽</div>
-            <Badge variant="secondary" className="mt-1 font-normal bg-accent/20 text-accent-foreground">
-              {((stats?.tax || 0) / (stats?.revenue || 1) * 100).toFixed(1)}% эффективная ставка
-            </Badge>
-          </div>
-        </Card>
+      <div className="space-y-10">
+        {/* Секция приветствия в стиле пользователя */}
+        <div className="text-center py-12 bg-primary/5 rounded-3xl border border-primary/10 shadow-sm">
+          <h1 className="text-5xl font-black text-primary-700 tracking-tight sm:text-6xl">
+            БухКалк
+          </h1>
+          <p className="mt-3 text-muted-foreground font-medium text-lg">
+            Бухгалтерский калькулятор v0.1
+          </p>
+        </div>
 
-        <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
-          <div className="p-6">
-            <div className="flex flex-row items-center justify-between pb-2">
-              <h3 className="text-sm font-medium text-muted-foreground uppercase">Чистая прибыль</h3>
-              <TrendingUp className="h-5 w-5 text-green-500" />
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
+            <div className="p-6">
+              <div className="flex flex-row items-center justify-between pb-2">
+                <h3 className="text-sm font-medium text-muted-foreground uppercase">Выручка за период</h3>
+                <Wallet className="h-5 w-5 text-primary" />
+              </div>
+              <div className="text-2xl font-bold">{stats?.revenue.toLocaleString()} ₽</div>
+              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                <ArrowUpRight className="h-3 w-3 text-green-500" /> +12% к прошлому кварталу
+              </p>
             </div>
-            <div className="text-2xl font-bold text-green-600">{stats?.profit.toLocaleString()} ₽</div>
-            <p className="text-xs text-muted-foreground mt-1 italic">После учета всех расходов</p>
-          </div>
-        </Card>
-
-        <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
-          <div className="p-6">
-            <div className="flex flex-row items-center justify-between pb-2">
-              <h3 className="text-sm font-medium text-muted-foreground uppercase">Ближайший платеж</h3>
-              <CalendarDays className="h-5 w-5 text-orange-400" />
+          </Card>
+          
+          <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
+            <div className="p-6">
+              <div className="flex flex-row items-center justify-between pb-2">
+                <h3 className="text-sm font-medium text-muted-foreground uppercase">Налоги и взносы</h3>
+                <ShieldCheck className="h-5 w-5 text-accent" />
+              </div>
+              <div className="text-2xl font-bold">{stats?.tax.toLocaleString()} ₽</div>
+              <Badge variant="secondary" className="mt-1 font-normal bg-accent/20 text-accent-foreground">
+                {((stats?.tax || 0) / (stats?.revenue || 1) * 100).toFixed(1)}% эффективная ставка
+              </Badge>
             </div>
-            <div className="text-2xl font-bold">28 Октября</div>
-            <p className="text-xs text-muted-foreground mt-1 text-orange-600 font-medium">Осталось 5 дней</p>
-          </div>
-        </Card>
-      </div>
+          </Card>
 
-      <div className="grid gap-6 mt-8 md:grid-cols-2">
-        <div className="rounded-lg border bg-card text-card-foreground shadow-xl border-none">
-          <div className="flex flex-col space-y-1.5 p-6">
-            <h3 className="text-lg font-bold">Динамика финансовых показателей</h3>
-            <p className="text-sm text-muted-foreground">Сравнение выручки и прибыли по кварталам</p>
+          <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
+            <div className="p-6">
+              <div className="flex flex-row items-center justify-between pb-2">
+                <h3 className="text-sm font-medium text-muted-foreground uppercase">Чистая прибыль</h3>
+                <TrendingUp className="h-5 w-5 text-green-500" />
+              </div>
+              <div className="text-2xl font-bold text-green-600">{stats?.profit.toLocaleString()} ₽</div>
+              <p className="text-xs text-muted-foreground mt-1 italic">После учета всех расходов</p>
+            </div>
+          </Card>
+
+          <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
+            <div className="p-6">
+              <div className="flex flex-row items-center justify-between pb-2">
+                <h3 className="text-sm font-medium text-muted-foreground uppercase">Ближайший платеж</h3>
+                <CalendarDays className="h-5 w-5 text-orange-400" />
+              </div>
+              <div className="text-2xl font-bold">28 Октября</div>
+              <p className="text-xs text-muted-foreground mt-1 text-orange-600 font-medium">Осталось 5 дней</p>
+            </div>
+          </Card>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="rounded-2xl border bg-card text-card-foreground shadow-xl border-none">
+            <div className="flex flex-col space-y-1.5 p-6">
+              <h3 className="text-lg font-bold">Динамика финансовых показателей</h3>
+              <p className="text-sm text-muted-foreground">Сравнение выручки и прибыли по кварталам</p>
+            </div>
+            <div className="p-6 pt-0 h-[350px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#FFF', borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }} 
+                  />
+                  <Bar dataKey="Выручка" fill="#1F6AC0" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Прибыль" fill="#30CAED" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Налоги" fill="#EF4444" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
-          <div className="p-6 pt-0 h-[350px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#FFF', borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }} 
-                />
-                <Bar dataKey="Выручка" fill="#1F6AC0" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Прибыль" fill="#30CAED" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Налоги" fill="#EF4444" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+
+          <div className="rounded-2xl border bg-card text-card-foreground shadow-xl border-none">
+            <div className="flex flex-col space-y-1.5 p-6">
+              <h3 className="text-lg font-bold">Структура налогов</h3>
+              <p className="text-sm text-muted-foreground">Распределение по типам платежей за последний квартал</p>
+            </div>
+            <div className="p-6 pt-0 h-[350px] flex items-center justify-center">
+               <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={[
+                        { name: 'Налог на прибыль/УСН', value: stats?.calc.mainTax || 10 },
+                        { name: 'НДС', value: stats?.calc.nds || 0 },
+                        { name: 'Взносы', value: stats?.calc.pensionContributions || 5 },
+                        { name: 'Другие', value: 0 }
+                      ].filter(d => d.value > 0)}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={100}
+                      paddingAngle={5}
+                      dataKey="value"
+                    >
+                      {COLORS.map((color, index) => (
+                        <Cell key={`cell-${index}`} fill={color} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+               </ResponsiveContainer>
+               <div className="flex flex-col gap-2 ml-4">
+                  <div className="flex items-center gap-2"><div className="w-3 h-3 bg-primary rounded-full"></div><span className="text-xs">Налог</span></div>
+                  <div className="flex items-center gap-2"><div className="w-3 h-3 bg-accent rounded-full"></div><span className="text-xs">НДС</span></div>
+                  <div className="flex items-center gap-2"><div className="w-3 h-3 bg-green-500 rounded-full"></div><span className="text-xs">Взносы</span></div>
+               </div>
+            </div>
           </div>
         </div>
 
-        <div className="rounded-lg border bg-card text-card-foreground shadow-xl border-none">
-          <div className="flex flex-col space-y-1.5 p-6">
-            <h3 className="text-lg font-bold">Структура налогов</h3>
-            <p className="text-sm text-muted-foreground">Распределение по типам платежей за последний квартал</p>
-          </div>
-          <div className="p-6 pt-0 h-[350px] flex items-center justify-center">
-             <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={[
-                      { name: 'Налог на прибыль/УСН', value: stats?.calc.mainTax || 10 },
-                      { name: 'НДС', value: stats?.calc.nds || 0 },
-                      { name: 'Взносы', value: stats?.calc.pensionContributions || 5 },
-                      { name: 'Другие', value: 0 }
-                    ].filter(d => d.value > 0)}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={100}
-                    paddingAngle={5}
-                    dataKey="value"
-                  >
-                    {COLORS.map((color, index) => (
-                      <Cell key={`cell-${index}`} fill={color} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-             </ResponsiveContainer>
-             <div className="flex flex-col gap-2 ml-4">
-                <div className="flex items-center gap-2"><div className="w-3 h-3 bg-primary rounded-full"></div><span className="text-xs">Налог</span></div>
-                <div className="flex items-center gap-2"><div className="w-3 h-3 bg-accent rounded-full"></div><span className="text-xs">НДС</span></div>
-                <div className="flex items-center gap-2"><div className="w-3 h-3 bg-green-500 rounded-full"></div><span className="text-xs">Взносы</span></div>
-             </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-8">
-        <div className="rounded-lg border bg-card text-card-foreground shadow-xl border-none">
+        <div className="rounded-2xl border bg-card text-card-foreground shadow-xl border-none">
           <div className="flex flex-row items-center justify-between p-6">
             <div>
               <h3 className="text-lg font-bold">Ближайшие события</h3>
@@ -224,9 +235,3 @@ export default function Dashboard() {
     </AppLayout>
   );
 }
-
-const Card = ({ children, className }: { children: React.ReactNode, className?: string }) => (
-  <div className={cn("rounded-lg border bg-card text-card-foreground shadow-sm", className)}>
-    {children}
-  </div>
-);
