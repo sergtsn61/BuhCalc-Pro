@@ -9,11 +9,10 @@ import { CalculationResult } from '@/hooks/useCalculation';
 
 /**
  * Сервис для экспорта финансовых данных в профессиональные форматы.
- * Поддерживает расширенную стилизацию PDF и многостраничный Excel.
  */
 export class ExportService {
   /**
-   * Генерация PDF-отчета с поддержкой кириллицы и сложной версткой
+   * Генерация PDF-отчета
    */
   static async exportToPDF(result: CalculationResult, profile: BusinessProfile) {
     if (!result.isReady || !result.result) return;
@@ -29,39 +28,39 @@ export class ExportService {
     const margin = 14;
 
     // --- 1. Шапка документа ---
-    doc.setFillColor(31, 41, 55); // Slate-900 (Dark background)
+    doc.setFillColor(15, 23, 42); // Slate-900
     doc.rect(0, 0, pageWidth, 45, 'F');
     
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(24);
-    doc.text('НАЛОГОВЫЙ ОТЧЕТ', margin, 22);
+    doc.setFontSize(22);
+    doc.text('ФИНАНСОВЫЙ ОТЧЕТ', margin, 22);
     doc.setFontSize(10);
-    doc.text(`Система BuhCalc Pro v0.1.2 | Дата формирования: ${date}`, margin, 32);
+    doc.text(`Сформировано в BuhCalc Pro | Дата: ${date}`, margin, 32);
 
     // --- 2. Информация об организации ---
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(12);
-    doc.text('ДАННЫЕ НАЛОГОПЛАТЕЛЬЩИКА:', margin, 60);
+    doc.text('ОРГАНИЗАЦИЯ:', margin, 60);
     doc.setFontSize(16);
-    doc.text(profile.name || 'Организация без названия', margin, 70);
+    doc.text(profile.name || 'Название не указано', margin, 70);
     
     doc.setFontSize(10);
     doc.setTextColor(100, 100, 100);
     doc.text(`ИНН: ${profile.inn || '—'}`, margin, 78);
     doc.text(`Период: ${profile.year} год`, margin, 84);
-    doc.text(`Система налогообложения: ${this.getTaxSystemLabel(profile.taxSystem)}`, margin, 90);
+    doc.text(`Система: ${this.getTaxSystemLabel(profile.taxSystem)}`, margin, 90);
 
-    // --- 3. Основные показатели (Сводка) ---
+    // --- 3. Основные показатели ---
     const res = result.result;
     const totalTax = res.totalPayments || (res as any).totalTaxes || (res as any).totalPayable || 0;
     const revenue = (res as any).totalIncome || (res as any).revenue || 0;
     
     const summaryData = [
-      ['Наименование показателя', 'Значение'],
-      ['Валовый доход (Выручка) за год', `${this.formatCurrency(revenue)} руб.`],
-      ['Общая налоговая нагрузка (Налоги + Взносы)', `${this.formatCurrency(totalTax)} руб.`],
+      ['Показатель', 'Значение'],
+      ['Общая выручка за год', `${this.formatCurrency(revenue)} руб.`],
+      ['Всего налогов и взносов', `${this.formatCurrency(totalTax)} руб.`],
       ['Эффективная ставка налога', `${res.effectiveRate.toFixed(2)} %`],
-      ['Оценка чистой прибыли', `${this.formatCurrency(revenue - totalTax)} руб.`],
+      ['Прогноз чистой прибыли', `${this.formatCurrency(revenue - totalTax)} руб.`],
     ];
 
     doc.autoTable({
@@ -69,19 +68,19 @@ export class ExportService {
       head: [summaryData[0]],
       body: summaryData.slice(1),
       theme: 'grid',
-      headStyles: { fillColor: [37, 99, 235], halign: 'center', fontStyle: 'bold' },
-      bodyStyles: { fontSize: 10 },
+      headStyles: { fillColor: [37, 99, 235], halign: 'left' },
+      bodyStyles: { fontSize: 10, cellPadding: 5 },
       columnStyles: {
-        0: { cellWidth: 100 },
         1: { halign: 'right', fontStyle: 'bold' }
       }
     });
 
     // --- 4. Календарь платежей ---
     if (res.paymentSchedule && res.paymentSchedule.length > 0) {
+      const currentY = (doc as any).lastAutoTable.finalY + 15;
       doc.setFontSize(14);
       doc.setTextColor(37, 99, 235);
-      doc.text('КАЛЕНДАРЬ ПРЕДСТОЯЩИХ ПЛАТЕЖЕЙ', margin, (doc as any).lastAutoTable.finalY + 15);
+      doc.text('ГРАФИК ПРЕДСТОЯЩИХ ПЛАТЕЖЕЙ', margin, currentY);
 
       const scheduleData = res.paymentSchedule.map(item => [
         item.date,
@@ -91,31 +90,16 @@ export class ExportService {
       ]);
 
       doc.autoTable({
-        startY: (doc as any).lastAutoTable.finalY + 20,
-        head: [['Срок уплаты', 'Описание платежа', 'Сумма к оплате', 'Тип']],
+        startY: currentY + 5,
+        head: [['Дата', 'Событие', 'Сумма', 'Тип']],
         body: scheduleData,
         theme: 'striped',
         headStyles: { fillColor: [16, 185, 129] },
         bodyStyles: { fontSize: 9 },
         columnStyles: {
-          2: { halign: 'right', fontStyle: 'bold' },
-          3: { halign: 'center' }
+          2: { halign: 'right', fontStyle: 'bold' }
         }
       });
-    }
-
-    // --- 5. Нижний колонтитул (Footer) ---
-    const pageCount = doc.internal.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-      doc.setPage(i);
-      doc.setFontSize(8);
-      doc.setTextColor(150, 150, 150);
-      doc.text(
-        `Отчет сформирован в ознакомительных целях. Страница ${i} из ${pageCount}`,
-        pageWidth / 2,
-        doc.internal.pageSize.getHeight() - 10,
-        { align: 'center' }
-      );
     }
 
     doc.save(`BuhCalc_Report_${profile.year}_${(profile.name || 'Company').replace(/\s/g, '_')}.pdf`);
@@ -130,82 +114,67 @@ export class ExportService {
     const wb = XLSX.utils.book_new();
     const res = result.result;
 
-    // --- Лист 1: СВОДКА ---
+    // --- Лист 1: Общая сводка ---
     const summaryData = [
-      ['ФИНАНСОВЫЙ ОТЧЕТ — ' + profile.year],
-      ['Дата экспорта:', new Date().toLocaleDateString('ru-RU')],
+      ['ОТЧЕТ ПО НАЛОГАМ И ВЗНОСАМ'],
+      ['Дата формирования', new Date().toLocaleDateString('ru-RU')],
       [],
-      ['ПРОФИЛЬ БИЗНЕСА'],
+      ['ПРОФИЛЬ КОМПАНИИ'],
       ['Название', profile.name || '—'],
       ['ИНН', profile.inn || '—'],
       ['Режим', this.getTaxSystemLabel(profile.taxSystem)],
-      ['Регион', profile.region],
+      ['Год', profile.year],
       [],
       ['ИТОГОВЫЕ ПОКАЗАТЕЛИ'],
-      ['Общий доход', (res as any).totalIncome || (res as any).revenue || 0],
-      ['Всего налогов и взносов', res.totalPayments || (res as any).totalTaxes || 0],
-      ['Эффективная ставка (%)', res.effectiveRate / 100],
-      ['Чистая прибыль', ((res as any).totalIncome || (res as any).revenue || 0) - (res.totalPayments || (res as any).totalTaxes || 0)],
+      ['Выручка за период', (res as any).totalIncome || (res as any).revenue || 0],
+      ['Налоговая нагрузка (всего)', res.totalPayments || (res as any).totalTaxes || 0],
+      ['Эффективная ставка', res.effectiveRate / 100],
+      ['Чистая прибыль (прогноз)', ((res as any).totalIncome || (res as any).revenue || 0) - (res.totalPayments || (res as any).totalTaxes || 0)],
     ];
     
     const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
     
-    // Форматирование процентов и валют в Excel
+    // Применяем форматы (числовой, процентный)
     wsSummary['B11'] = { v: (res as any).totalIncome || (res as any).revenue || 0, t: 'n', z: '#,##0.00' };
     wsSummary['B12'] = { v: res.totalPayments || (res as any).totalTaxes || 0, t: 'n', z: '#,##0.00' };
     wsSummary['B13'] = { v: res.effectiveRate / 100, t: 'n', z: '0.00%' };
     wsSummary['B14'] = { v: ((res as any).totalIncome || (res as any).revenue || 0) - (res.totalPayments || (res as any).totalTaxes || 0), t: 'n', z: '#,##0.00' };
 
-    wsSummary['!cols'] = [{ wch: 30 }, { wch: 30 }];
     XLSX.utils.book_append_sheet(wb, wsSummary, 'Сводка');
 
-    // --- Лист 2: ДЕТАЛИЗАЦИЯ (Зависит от типа) ---
-    let detailsHeader: string[] = [];
-    let detailsData: any[][] = [];
+    // --- Лист 2: Детализация по периодам ---
+    let detailHeaders: string[] = [];
+    let detailRows: any[][] = [];
 
     if (result.type === 'IP') {
       const ip = res as any;
-      detailsHeader = ['Квартал', 'Доходы', 'Расходы', 'База', 'Начислен налог', 'Вычет', 'К уплате'];
-      detailsData = ip.quarterResults.map((q: any) => [
-        q.quarter, q.income, q.expenses, q.taxBase, q.calculatedTax, q.deduction, q.advancePayment
+      detailHeaders = ['Квартал', 'Доход', 'Расход', 'Налог (начисл.)', 'Вычет', 'К уплате'];
+      detailRows = ip.quarterResults.map((q: any) => [
+        q.quarter, q.income, q.expenses, q.calculatedTax, q.deduction, q.advancePayment
       ]);
-    } else if (result.type === 'OOO_USN') {
-      const ooo = res as any;
-      detailsHeader = ['Квартал', 'Доходы (кумулятивно)', 'Исчислен налог', 'Применен вычет', 'Авансовый платеж'];
-      detailsData = ooo.quarterAdvances.map((adv: any) => [
-        adv.quarter, adv.cumulativeIncome, adv.cumulativeTax + adv.cumulativeDeduction, adv.cumulativeDeduction, adv.advanceToPay
-      ]);
-    } else if (result.type === 'OOO_NDS') {
-      const nds = res as any;
-      detailsHeader = ['Квартал', 'НДС к уплате', 'Налог на прибыль (аванс)'];
-      detailsData = nds.quarterResults.map((q: any) => [
-        q.quarter, q.nds, q.profitTaxAdvance
-      ]);
+    } else {
+      detailHeaders = ['Период', 'Выручка', 'Налоги', 'Взносы', 'ФОТ'];
+      // Для ООО данные обычно агрегированы или поквартально
+      detailRows = [[profile.year, (res as any).totalIncome || (res as any).revenue, (res as any).usnTax || (res as any).ndsToPay, (res as any).totalContributions, (res as any).totalSalary]];
     }
 
-    if (detailsHeader.length > 0) {
-      const wsDetails = XLSX.utils.aoa_to_sheet([detailsHeader, ...detailsData]);
-      wsDetails['!cols'] = detailsHeader.map(() => ({ wch: 18 }));
-      XLSX.utils.book_append_sheet(wb, wsDetails, 'Детализация');
-    }
+    const wsDetails = XLSX.utils.aoa_to_sheet([detailHeaders, ...detailRows]);
+    XLSX.utils.book_append_sheet(wb, wsDetails, 'Детализация');
 
-    // --- Лист 3: КАЛЕНДАРЬ ---
+    // --- Лист 3: Календарь платежей ---
     if (res.paymentSchedule && res.paymentSchedule.length > 0) {
-      const scheduleHeader = [['Дата', 'Наименование платежа', 'Сумма (руб.)', 'Тип начисления']];
-      const scheduleRows = res.paymentSchedule.map(item => [
-        item.date,
-        item.description,
-        item.amount,
-        this.getPaymentTypeLabel(item.type)
-      ]);
-      const wsSchedule = XLSX.utils.aoa_to_sheet([...scheduleHeader, ...scheduleRows]);
-      wsSchedule['!cols'] = [{ wch: 15 }, { wch: 50 }, { wch: 15 }, { wch: 15 }];
-      XLSX.utils.book_append_sheet(wb, wsSchedule, 'Календарь');
+      const scheduleRows = [
+        ['Дата', 'Описание платежа', 'Сумма (₽)', 'Тип'],
+        ...res.paymentSchedule.map(item => [item.date, item.description, item.amount, this.getPaymentTypeLabel(item.type)])
+      ];
+      const wsCalendar = XLSX.utils.aoa_to_sheet(scheduleRows);
+      wsCalendar['!cols'] = [{ wch: 15 }, { wch: 45 }, { wch: 15 }, { wch: 15 }];
+      XLSX.utils.book_append_sheet(wb, wsCalendar, 'Календарь');
     }
 
     const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8' });
-    saveAs(blob, `BuhCalc_Export_${profile.year}_${profile.name.substring(0, 10)}.xlsx`);
+    saveAs(blob, `BuhCalc_${profile.year}_Report.xlsx`);
   }
 
   private static formatCurrency(val: number) {
@@ -216,9 +185,9 @@ export class ExportService {
     const labels: Record<string, string> = {
       'usn-6': 'УСН Доходы (6%)',
       'usn-15': 'УСН Доходы-Расходы (15%)',
-      'osno': 'ОСНО (НДС 20% + Прибыль)',
+      'osno': 'ОСНО (НДС + Прибыль)',
       'patent': 'Патент',
-      'npd': 'НПД (Самозанятость)'
+      'npd': 'НПД'
     };
     return labels[sys] || sys;
   }
