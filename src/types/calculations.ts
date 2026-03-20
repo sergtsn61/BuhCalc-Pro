@@ -38,28 +38,19 @@ export interface QuarterResult {
 
 export interface IPCalculationResult {
   quarterResults: QuarterResult[];
-  
-  // Итоги за год
   totalIncome: number;
   totalExpenses: number;
   taxBase: number;
-  calculatedTax: number;          // Итоговый начисления (брутто)
-  
-  // Страховые взносы
-  fixedContributions: number;     // 53 658 руб на 2025
-  additionalPension: number;      // 1% свыше 300 000 руб
+  calculatedTax: number;
+  fixedContributions: number;
+  additionalPension: number;
   totalContributions: number;
-  
-  // Вычеты и налоги
-  taxDeduction: number;           // На сколько уменьшили налог итого
-  taxToPay: number;               // Остаток налога к уплате (чистый)
-  totalPayments: number;          // Налоги + взносы итого
-  
-  // Специфика УСН 15%
+  taxDeduction: number;
+  taxToPay: number;
+  totalPayments: number;
   minTax?: number;
   useMinTax?: boolean;
-  
-  effectiveRate: number;          // Реальный % нагрузки от дохода
+  effectiveRate: number;
   paymentSchedule: PaymentScheduleItem[];
 }
 
@@ -69,50 +60,44 @@ export interface OOOUSNCalculationInput {
   year: number;
   quarters: OOOQuarterData[];
   isSmallBusiness: boolean;
+  employees: EmployeeSalary[];
+}
+
+export interface EmployeeSalary {
+  id: string;
+  name: string;
+  salary: number; // Оклад
+  isActive: boolean;
 }
 
 export interface OOOQuarterData {
   quarter: 1 | 2 | 3 | 4;
   income: number;
   expenses: number;
-  salaryFund: number;               // ФОТ за квартал
+  salaryFund: number;               // ФОТ за квартал (авторасчет)
   paidContributions: number;        // Уплаченные взносы
   paidTaxAdvance: number;           // Уплаченные авансы
 }
 
 export interface OOOUSNResult {
-  // Налог УСН
   totalIncome: number;
   totalExpenses: number;
   taxBase: number;
   calculatedTax: number;
-  
-  // Зарплатные расходы
-  totalSalary: number;               // Общий ФОТ
-  totalNDFL: number;                  // НДФЛ с зарплат
-  totalContributions: number;         // Страховые взносы
-  totalSalaryExpenses: number;        // ФОТ + взносы
-  
-  // Вычеты
-  maxDeduction: number;               // Максимальный вычет (50%)
+  totalSalary: number;
+  totalNDFL: number;
+  totalContributions: number;
+  totalSalaryExpenses: number;
+  maxDeduction: number;
   actualDeduction: number;
-  
-  // К уплате
   usnTax: number;
   minTax?: number;
   useMinTax?: boolean;
-  
-  // Итого все платежи
-  totalPayments: number;              // УСН + взносы + НДФЛ
-  
-  // Авансы
+  totalPayments: number;
   quarterAdvances: QuarterAdvance[];
-  
-  // Эффективная нагрузка
   effectiveRate: number;
-  totalTaxBurden: number;             // Все налоги и взносы
-  taxBurdenPercent: number;           // % от дохода
-  
+  totalTaxBurden: number;
+  taxBurdenPercent: number;
   paymentSchedule: PaymentScheduleItem[];
 }
 
