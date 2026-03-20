@@ -14,7 +14,7 @@ import { TAX_RATES_2025 } from '@/utils/tax/constants';
 export function calculateIPContributions(
   income: number, 
   expenses: number,
-  taxSystem: 'usn-6' | 'usn-15',
+  taxSystem: 'usn-6' | 'usn-15' | 'patent' | 'npd',
   year: number
 ): {
   fixed: number;
@@ -22,34 +22,29 @@ export function calculateIPContributions(
   total: number;
   quarterlyPayment: number;
 } {
-  // Фиксированная сумма на 2025 год (ОПС + ОМС)
   const fixed = TAX_RATES_2025.IP_FIXED_2025;
   
-  // Определение базы для дополнительного 1% взноса
   let baseForAdditional = 0;
   if (taxSystem === 'usn-6') {
     baseForAdditional = income;
-  } else {
+  } else if (taxSystem === 'usn-15') {
     // С 2025 года на УСН 15% база для 1% — это (Доходы - Расходы)
     baseForAdditional = Math.max(0, income - expenses);
   }
 
-  // Расчет 1% с превышения 300 000 руб.
   const additionalRaw = Math.max(
     0, 
     (baseForAdditional - TAX_RATES_2025.IP_INCOME_THRESHOLD) * (TAX_RATES_2025.IP_ADDITIONAL_PENSION_RATE / 100)
   );
   
-  // Ограничение максимальной суммы дополнительных взносов
   const additional = Math.min(additionalRaw, TAX_RATES_2025.IP_ADDITIONAL_PENSION_MAX);
-  
   const total = fixed + additional;
 
   return {
     fixed,
     additional,
     total,
-    quarterlyPayment: total / 4 // Рекомендуемый платеж для равномерного вычета
+    quarterlyPayment: total / 4
   };
 }
 
@@ -68,33 +63,33 @@ export function calculateIPUSN6(input: IPCalculationInput): IPCalculationResult 
   );
 
   let cumulativeIncome = 0;
-  let cumulativeNetTaxPaidSoFar = 0;
-  let totalDeductionApplied = 0;
+  let cumulativeAdvancesPaid = 0;
 
-  const quarterResults: QuarterResult[] = quarters.map((q) => {
+  const quarterResults: QuarterResult[] = [1, 2, 3, 4].map((qNum) => {
+    const q = quarters.find(item => item.quarter === qNum) || { quarter: qNum as any, income: 0, expenses: 0, paidContributions: 0, paidTaxAdvance: 0 };
     cumulativeIncome += q.income;
+    
     const grossTaxCumulative = cumulativeIncome * (TAX_RATES_2025.USN_INCOME / 100);
     const deductionLimitMultiplier = hasEmployees ? 0.5 : 1.0;
     
-    // В 2025 году на УСН "Доходы" взносы можно вычитать по начислению (даже не оплаченные)
-    const maxDeductionAtThisPoint = Math.min(
+    // В 2025 году на УСН "Доходы" взносы вычитаются по начислению за весь год
+    const maxDeductionForYear = Math.min(
       grossTaxCumulative * deductionLimitMultiplier,
       totalYearlyContributions
     );
 
-    const netTaxCumulative = Math.max(0, grossTaxCumulative - maxDeductionAtThisPoint);
-    const currentAdvanceToPay = Math.max(0, netTaxCumulative - cumulativeNetTaxPaidSoFar);
+    const netTaxCumulative = Math.max(0, grossTaxCumulative - maxDeductionForYear);
+    const currentAdvanceToPay = Math.max(0, netTaxCumulative - cumulativeAdvancesPaid);
     
-    cumulativeNetTaxPaidSoFar += currentAdvanceToPay;
-    totalDeductionApplied = maxDeductionAtThisPoint;
+    cumulativeAdvancesPaid += currentAdvanceToPay;
 
     return {
-      quarter: q.quarter,
+      quarter: qNum as 1|2|3|4,
       income: q.income,
       expenses: q.expenses,
       taxBase: cumulativeIncome,
       calculatedTax: grossTaxCumulative,
-      deduction: maxDeductionAtThisPoint,
+      deduction: maxDeductionForYear,
       advancePayment: currentAdvanceToPay,
       cumulativeIncome,
       cumulativeTax: netTaxCumulative
@@ -107,24 +102,24 @@ export function calculateIPUSN6(input: IPCalculationInput): IPCalculationResult 
   const effectiveRate = totalIncomeForYear > 0 ? (totalFiscalLoad / totalIncomeForYear) * 100 : 0;
 
   const schedule: PaymentScheduleItem[] = [
-    { date: '28.04.2025', description: 'Авансовый платеж УСН за 1 квартал', amount: quarterResults[0].advancePayment, type: 'advance', status: 'upcoming' },
-    { date: '28.07.2025', description: 'Авансовый платеж УСН за 2 квартал', amount: quarterResults[1].advancePayment, type: 'advance', status: 'upcoming' },
-    { date: '28.10.2025', description: 'Авансовый платеж УСН за 3 квартал', amount: quarterResults[2].advancePayment, type: 'advance', status: 'upcoming' },
-    { date: '31.12.2025', description: 'Фиксированные страховые взносы ИП', amount: fixed, type: 'contribution', status: 'upcoming' },
-    { date: '28.04.2026', description: 'Итоговый налог УСН за 2025 год', amount: quarterResults[3].advancePayment, type: 'tax', status: 'upcoming' },
-    { date: '01.07.2026', description: 'Дополнительный взнос 1% (доход > 300к)', amount: additional, type: 'contribution', status: 'upcoming' },
+    { date: '28.04.2025', description: 'Авансовый платеж УСН (1 кв)', amount: quarterResults[0].advancePayment, type: 'advance', status: 'upcoming' },
+    { date: '28.07.2025', description: 'Авансовый платеж УСН (2 кв)', amount: quarterResults[1].advancePayment, type: 'advance', status: 'upcoming' },
+    { date: '28.10.2025', description: 'Авансовый платеж УСН (3 кв)', amount: quarterResults[2].advancePayment, type: 'advance', status: 'upcoming' },
+    { date: '31.12.2025', description: 'Фиксированные взносы ИП', amount: fixed, type: 'contribution', status: 'upcoming' },
+    { date: '28.04.2026', description: 'Итоговый налог УСН за год', amount: quarterResults[3].advancePayment, type: 'tax', status: 'upcoming' },
+    { date: '01.07.2026', description: 'Доп. взнос 1% (доход > 300к)', amount: additional, type: 'contribution', status: 'upcoming' },
   ];
 
   return {
     quarterResults,
     totalIncome: totalIncomeForYear,
-    totalExpenses: quarters.reduce((sum, q) => sum + q.expenses, 0),
+    totalExpenses: 0,
     taxBase: totalIncomeForYear,
     calculatedTax: totalGrossTax,
     fixedContributions: fixed,
     additionalPension: additional,
     totalContributions: totalYearlyContributions,
-    taxDeduction: totalDeductionApplied,
+    taxDeduction: quarterResults[3].deduction,
     taxToPay: finalTaxToPay,
     totalPayments: totalFiscalLoad,
     effectiveRate,
@@ -139,22 +134,24 @@ export function calculateIPUSN15(input: IPCalculationInput): IPCalculationResult
   const { quarters } = input;
   
   const totalIncomeForYear = quarters.reduce((sum, q) => sum + q.income, 0);
-  const totalExpensesExclContr = quarters.reduce((sum, q) => sum + q.expenses, 0);
+  const totalExpensesForYear = quarters.reduce((sum, q) => sum + q.expenses, 0);
   
   const { fixed, additional, total: totalYearlyContributions } = calculateIPContributions(
     totalIncomeForYear, 
-    totalExpensesExclContr, 
+    totalExpensesForYear, 
     'usn-15', 
     2025
   );
 
   let cumulativeIncome = 0;
   let cumulativeExpenses = 0;
-  let cumulativeNetTaxPaidSoFar = 0;
+  let cumulativeAdvancesPaid = 0;
 
-  const quarterResults: QuarterResult[] = quarters.map((q) => {
+  const quarterResults: QuarterResult[] = [1, 2, 3, 4].map((qNum) => {
+    const q = quarters.find(item => item.quarter === qNum) || { quarter: qNum as any, income: 0, expenses: 0, paidContributions: 0, paidTaxAdvance: 0 };
     cumulativeIncome += q.income;
-    // На УСН 15% взносы ИП входят в расходы. Распределяем их по кварталам.
+    
+    // На УСН 15% взносы — это просто расходы. Распределяем их для корректности авансов.
     const contributionsShare = (totalYearlyContributions / 4);
     cumulativeExpenses += q.expenses + contributionsShare;
     
@@ -165,11 +162,11 @@ export function calculateIPUSN15(input: IPCalculationInput): IPCalculationResult
     const minTaxCumulative = cumulativeIncome * (TAX_RATES_2025.USN_MIN_TAX / 100);
     const netTaxCumulative = Math.max(grossTaxCumulative, minTaxCumulative);
     
-    const currentAdvanceToPay = Math.max(0, netTaxCumulative - cumulativeNetTaxPaidSoFar);
-    cumulativeNetTaxPaidSoFar += currentAdvanceToPay;
+    const currentAdvanceToPay = Math.max(0, netTaxCumulative - cumulativeAdvancesPaid);
+    cumulativeAdvancesPaid += currentAdvanceToPay;
 
     return {
-      quarter: q.quarter,
+      quarter: qNum as 1|2|3|4,
       income: q.income,
       expenses: q.expenses,
       taxBase: taxBaseCumulative,
@@ -191,18 +188,18 @@ export function calculateIPUSN15(input: IPCalculationInput): IPCalculationResult
   const effectiveRate = totalIncomeForYear > 0 ? (totalFiscalLoad / totalIncomeForYear) * 100 : 0;
 
   const schedule: PaymentScheduleItem[] = [
-    { date: '28.04.2025', description: 'Авансовый платеж УСН (15%) за 1 квартал', amount: quarterResults[0].advancePayment, type: 'advance', status: 'upcoming' },
-    { date: '28.07.2025', description: 'Авансовый платеж УСН (15%) за 2 квартал', amount: quarterResults[1].advancePayment, type: 'advance', status: 'upcoming' },
-    { date: '28.10.2025', description: 'Авансовый платеж УСН (15%) за 3 квартал', amount: quarterResults[2].advancePayment, type: 'advance', status: 'upcoming' },
+    { date: '28.04.2025', description: 'Авансовый платеж УСН 15% (1 кв)', amount: quarterResults[0].advancePayment, type: 'advance', status: 'upcoming' },
+    { date: '28.07.2025', description: 'Авансовый платеж УСН 15% (2 кв)', amount: quarterResults[1].advancePayment, type: 'advance', status: 'upcoming' },
+    { date: '28.10.2025', description: 'Авансовый платеж УСН 15% (3 кв)', amount: quarterResults[2].advancePayment, type: 'advance', status: 'upcoming' },
     { date: '31.12.2025', description: 'Фиксированные страховые взносы ИП', amount: fixed, type: 'contribution', status: 'upcoming' },
-    { date: '28.04.2026', description: isMinTaxApplied ? 'Минимальный налог УСН (1%) за 2025 год' : 'Итоговый налог УСН (15%) за 2025 год', amount: quarterResults[3].advancePayment, type: 'tax', status: 'upcoming' },
-    { date: '01.07.2026', description: 'Дополнительный взнос 1% (доход > 300к)', amount: additional, type: 'contribution', status: 'upcoming' },
+    { date: '28.04.2026', description: isMinTaxApplied ? 'Минимальный налог УСН (1%)' : 'Итоговый налог УСН (15%)', amount: quarterResults[3].advancePayment, type: 'tax', status: 'upcoming' },
+    { date: '01.07.2026', description: 'Доп. взнос 1% (доход > 300к)', amount: additional, type: 'contribution', status: 'upcoming' },
   ];
 
   return {
     quarterResults,
     totalIncome: totalIncomeForYear,
-    totalExpenses: totalExpensesExclContr,
+    totalExpenses: totalExpensesForYear,
     taxBase: yearlyTaxBase,
     calculatedTax: yearlyGrossTax,
     fixedContributions: fixed,

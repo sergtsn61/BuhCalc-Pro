@@ -15,7 +15,6 @@ import {
   User, 
   CalendarDays, 
   Clock,
-  Circle,
   Info,
   ChevronRight
 } from 'lucide-react';
@@ -73,14 +72,13 @@ export default function IPPage() {
       return calculateIPUSN15(input);
     }
     return calculateIPUSN6(input);
-  }, [profile, currentTracking, isLoaded]);
+  }, [profile.taxSystem, profile.year, profile.hasEmployees, currentTracking, isLoaded]);
 
   if (!isLoaded) return null;
 
   return (
     <AppLayout>
       <div className="max-w-6xl mx-auto space-y-8 pb-20">
-        {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest">
@@ -88,7 +86,7 @@ export default function IPPage() {
             </div>
             <h1 className="text-4xl font-black tracking-tight text-slate-900">Калькулятор ИП</h1>
             <p className="text-slate-500 max-w-lg">
-              Профессиональный расчет УСН 6% и 15%, страховых взносов и авансовых платежей с учетом правил 2025 года.
+              Профессиональный расчет УСН и взносов с учетом правил 2025 года.
             </p>
           </div>
 
@@ -119,7 +117,6 @@ export default function IPPage() {
           </div>
         </div>
 
-        {/* Input Form */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold flex items-center gap-2 text-slate-800">
@@ -137,12 +134,9 @@ export default function IPPage() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8 items-start">
-          {/* Results Panel */}
           <IPResultPanel results={results} />
 
-          {/* Schedule & Info */}
           <div className="space-y-8">
-            {/* Payment Progress */}
             <Card className="shadow-xl border-none bg-white">
               <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -162,7 +156,7 @@ export default function IPPage() {
                       </div>
                       <div>
                         <p className="font-bold text-sm text-slate-900">
-                          {q.quarter === 4 ? 'Годовой налог' : `${q.quarter} квартал`}
+                          {q.quarter === 4 ? 'Итог за год' : `${q.quarter} квартал`}
                         </p>
                         <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
                           Срок: {q.quarter === 4 ? `28.04.${profile.year + 1}` : `28.${(q.quarter * 3 + 1).toString().padStart(2, '0')}.${profile.year}`}
@@ -183,7 +177,6 @@ export default function IPPage() {
               </CardContent>
             </Card>
 
-            {/* Dark Payment Schedule */}
             <Card className="shadow-2xl border-none bg-slate-900 text-white rounded-[2.5rem] overflow-hidden">
               <CardHeader className="p-8 pb-4">
                 <CardTitle className="text-xl flex items-center gap-3 text-white">
@@ -220,7 +213,7 @@ export default function IPPage() {
                    <p className="text-[10px] text-white/50 leading-relaxed font-medium">
                      Налоги уплачиваются через <strong>Единый Налоговый Счет (ЕНС)</strong>. 
                      Указанные суммы должны быть на балансе ЕНС не позднее даты списания. 
-                     Для ИП на УСН вычет взносов возможен даже без их фактической оплаты в 2025 году.
+                     Для ИП на УСН вычет взносов в 2025 году возможен по начислению.
                    </p>
                 </div>
               </CardContent>
