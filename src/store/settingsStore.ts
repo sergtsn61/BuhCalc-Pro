@@ -59,10 +59,13 @@ interface SettingsState {
   profile: BusinessProfile;
   tracking: QuarterData[];
   settings: AppSettings;
+  isDirty: boolean;
+  lastSavedAt: string | null;
   updateProfile: (profile: Partial<BusinessProfile>) => void;
   updateTracking: (tracking: QuarterData[]) => void;
   updateSettings: (settings: Partial<AppSettings>) => void;
   updateTaxRates: (rates: Partial<TaxRates>) => void;
+  markAsSaved: () => void;
   resetToDefaults: () => void;
 }
 
@@ -72,33 +75,46 @@ export const useSettingsStore = create<SettingsState>()(
       profile: DEFAULT_PROFILE,
       tracking: [],
       settings: DEFAULT_SETTINGS,
+      isDirty: false,
+      lastSavedAt: new Date().toISOString(),
       updateProfile: (newProfile) => set((state) => ({ 
-        profile: { ...state.profile, ...newProfile } 
+        profile: { ...state.profile, ...newProfile },
+        isDirty: true
       })),
-      updateTracking: (tracking) => set({ tracking }),
+      updateTracking: (tracking) => set({ tracking, isDirty: true }),
       updateSettings: (newSettings) => set((state) => ({ 
-        settings: { ...state.settings, ...newSettings } 
+        settings: { ...state.settings, ...newSettings },
+        isDirty: true
       })),
       updateTaxRates: (newRates) => set((state) => ({
         settings: {
           ...state.settings,
           taxRates: { ...state.settings.taxRates, ...newRates }
-        }
+        },
+        isDirty: true
       })),
+      markAsSaved: () => set({ 
+        isDirty: false, 
+        lastSavedAt: new Date().toISOString() 
+      }),
       resetToDefaults: () => set({
         profile: DEFAULT_PROFILE,
         tracking: [],
         settings: DEFAULT_SETTINGS,
+        isDirty: false,
+        lastSavedAt: new Date().toISOString()
       }),
     }),
     {
       name: 'buhcalc-pro-storage',
       storage: createJSONStorage(() => localStorage),
+      // Не сохраняем флаг isDirty, так как при загрузке данные всегда считаются сохраненными
+      partialize: (state) => ({
+        profile: state.profile,
+        tracking: state.tracking,
+        settings: state.settings,
+        lastSavedAt: state.lastSavedAt,
+      }),
     }
   )
 );
-
-export const selectProfile = (state: SettingsState) => state.profile;
-export const selectTracking = (state: SettingsState) => state.tracking;
-export const selectSettings = (state: SettingsState) => state.settings;
-export const selectTaxRates = (state: SettingsState) => state.settings.taxRates;
