@@ -9,18 +9,15 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { NumberInput } from '@/components/ui/number-input';
 import { IPResultPanel } from '@/components/calculators/ip/IPResultPanel';
+import { IPIncomeForm } from '@/components/calculators/ip/IPIncomeForm';
 import { 
   User, 
-  BarChart3, 
   CalendarDays, 
-  ArrowUpRight, 
-  ShieldCheck, 
-  Info,
   Clock,
-  Circle
+  Circle,
+  Info,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { QuarterData, TaxPeriod } from '@/lib/types';
@@ -34,7 +31,7 @@ export default function IPPage() {
       const existing = tracking.find(t => t.period === p);
       return existing || {
         period: p,
-        year: 2025,
+        year: profile.year,
         revenue: 0,
         expenses: 0,
         paidContributions: 0,
@@ -45,7 +42,7 @@ export default function IPPage() {
         paidAdvances: 0
       };
     });
-  }, [tracking]);
+  }, [tracking, profile.year]);
 
   const updateQuarterData = (period: TaxPeriod, field: keyof QuarterData, value: number) => {
     const newTracking = [...currentTracking];
@@ -82,151 +79,103 @@ export default function IPPage() {
 
   return (
     <AppLayout>
-      <div className="max-w-5xl mx-auto space-y-8 pb-20">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="bg-primary/10 p-3 rounded-2xl">
-              <User className="h-8 w-8 text-primary" />
+      <div className="max-w-6xl mx-auto space-y-8 pb-20">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest">
+              <User className="h-3 w-3" /> Калькуляторы налогов
             </div>
-            <div>
-              <h1 className="text-3xl font-black tracking-tight">Калькулятор ИП</h1>
-              <p className="text-muted-foreground">Расчет налогов УСН и страховых взносов за 2025 год</p>
-            </div>
+            <h1 className="text-4xl font-black tracking-tight text-slate-900">Калькулятор ИП</h1>
+            <p className="text-slate-500 max-w-lg">
+              Профессиональный расчет УСН 6% и 15%, страховых взносов и авансовых платежей с учетом правил 2025 года.
+            </p>
           </div>
-          <div className="flex items-center gap-3 bg-white p-2 rounded-2xl border shadow-sm">
-            <div className="flex items-center gap-2 px-3 border-r">
-               <Label className="text-xs font-bold uppercase text-slate-400">Система</Label>
+
+          <div className="flex flex-wrap items-center gap-3 bg-white p-3 rounded-2xl border shadow-sm border-slate-200/60">
+            <div className="flex items-center gap-3 px-3 border-r border-slate-100">
+               <Label className="text-[10px] font-black uppercase text-slate-400">Режим</Label>
                <Select 
                  value={profile.taxSystem} 
                  onValueChange={(val: any) => updateProfile({ taxSystem: val, usnType: val === 'usn-6' ? 'income' : 'income_expense' })}
                >
-                 <SelectTrigger className="w-40 border-none shadow-none font-bold h-8 focus:ring-0">
+                 <SelectTrigger className="w-[140px] border-none shadow-none font-bold h-8 focus:ring-0 p-0 hover:text-primary transition-colors">
                    <SelectValue />
                  </SelectTrigger>
                  <SelectContent>
-                   <SelectItem value="usn-6">УСН 6%</SelectItem>
-                   <SelectItem value="usn-15">УСН 15%</SelectItem>
+                   <SelectItem value="usn-6">УСН Доходы</SelectItem>
+                   <SelectItem value="usn-15">УСН Дох-Расх</SelectItem>
                  </SelectContent>
                </Select>
             </div>
             <div className="flex items-center gap-3 px-3">
-               <Label className="text-xs font-bold uppercase text-slate-400">Без сотрудников</Label>
+               <Label className="text-[10px] font-black uppercase text-slate-400">Без сотрудников</Label>
                <Switch 
                  checked={!profile.hasEmployees} 
                  onCheckedChange={(val) => updateProfile({ hasEmployees: !val })} 
+                 className="data-[state=checked]:bg-emerald-500"
                />
             </div>
           </div>
         </div>
 
-        {/* Доходы и расходы по кварталам */}
-        <Card className="shadow-xl border-none overflow-hidden">
-          <CardHeader className="bg-slate-50 border-b">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <CalendarDays className="h-5 w-5 text-primary" /> Доходы и расходы по кварталам
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader className="bg-slate-50/50">
-                <TableRow>
-                  <TableHead className="w-[200px] font-bold">Показатель</TableHead>
-                  <TableHead className="text-center font-bold">1 Квартал</TableHead>
-                  <TableHead className="text-center font-bold">2 Квартал</TableHead>
-                  <TableHead className="text-center font-bold">3 Квартал</TableHead>
-                  <TableHead className="text-center font-bold">4 Квартал</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="font-medium flex items-center gap-2">
-                    <ArrowUpRight className="h-4 w-4 text-emerald-500" /> Доход
-                  </TableCell>
-                  {currentTracking.map((q) => (
-                    <TableCell key={q.period} className="p-2">
-                      <NumberInput 
-                        value={q.revenue} 
-                        onChange={(val) => updateQuarterData(q.period, 'revenue', val)}
-                        className="h-9 font-medium"
-                      />
-                    </TableCell>
-                  ))}
-                </TableRow>
-                {profile.taxSystem === 'usn-15' && (
-                  <TableRow>
-                    <TableCell className="font-medium flex items-center gap-2">
-                      <ArrowUpRight className="h-4 w-4 text-red-400 rotate-90" /> Расход
-                    </TableCell>
-                    {currentTracking.map((q) => (
-                      <TableCell key={q.period} className="p-2">
-                        <NumberInput 
-                          value={q.expenses} 
-                          onChange={(val) => updateQuarterData(q.period, 'expenses', val)}
-                          className="h-9 font-medium"
-                        />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                )}
-                <TableRow className="bg-slate-50/30">
-                  <TableCell className="font-medium flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-primary" /> Взносы (упл.)
-                  </TableCell>
-                  {currentTracking.map((q) => (
-                    <TableCell key={q.period} className="p-2">
-                      <NumberInput 
-                        value={q.paidContributions} 
-                        onChange={(val) => updateQuarterData(q.period, 'paidContributions', val)}
-                        className="h-9 font-medium"
-                      />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        {/* Input Form */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold flex items-center gap-2 text-slate-800">
+              <CalendarDays className="h-5 w-5 text-primary" /> Данные за {profile.year} год
+            </h2>
+            <Badge variant="outline" className="rounded-full border-primary/20 text-primary bg-primary/5 px-4">
+              {profile.taxSystem === 'usn-6' ? 'Ставка 6%' : 'Ставка 15%'}
+            </Badge>
+          </div>
+          <IPIncomeForm 
+            data={currentTracking} 
+            onUpdate={updateQuarterData} 
+            taxSystem={profile.taxSystem} 
+          />
+        </div>
 
-        <div className="grid lg:grid-cols-2 gap-8">
-          {/* Результаты расчета */}
+        <div className="grid lg:grid-cols-2 gap-8 items-start">
+          {/* Results Panel */}
           <IPResultPanel results={results} />
 
+          {/* Schedule & Info */}
           <div className="space-y-8">
-            {/* Авансовые платежи */}
-            <Card className="shadow-xl border-none">
-              <CardHeader>
+            {/* Payment Progress */}
+            <Card className="shadow-xl border-none bg-white">
+              <CardHeader className="pb-4">
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Clock className="h-5 w-5 text-primary" /> Авансовые платежи
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 {results?.quarterResults.map((q, i) => (
-                  <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border transition-all hover:bg-white hover:shadow-sm">
+                  <div key={i} className="group relative flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-transparent transition-all hover:bg-white hover:border-slate-200 hover:shadow-lg hover:shadow-slate-100">
                     <div className="flex items-center gap-4">
                       <div className={cn(
-                        "h-10 w-10 rounded-xl flex items-center justify-center font-bold text-xs",
-                        i === 0 ? "bg-emerald-100 text-emerald-700" : "bg-primary/10 text-primary"
+                        "h-12 w-12 rounded-2xl flex flex-col items-center justify-center font-bold text-[10px] transition-all",
+                        i === 0 ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500 group-hover:bg-primary/10 group-hover:text-primary"
                       )}>
-                        Q{q.quarter}
+                        <span className="opacity-50 uppercase leading-none mb-1">Кв.</span>
+                        <span className="text-lg leading-none">{q.quarter}</span>
                       </div>
                       <div>
-                        <p className="font-bold text-sm text-slate-800">
-                          {q.quarter === 4 ? 'Год (до 28.04)' : `${q.quarter} кв. (до 28.${(q.quarter * 3 + 1).toString().padStart(2, '0')})`}
+                        <p className="font-bold text-sm text-slate-900">
+                          {q.quarter === 4 ? 'Годовой налог' : `${q.quarter} квартал`}
                         </p>
                         <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
-                          {q.quarter === 4 ? 'Итоговая доплата' : 'Авансовый платеж'}
+                          Срок: {q.quarter === 4 ? `28.04.${profile.year + 1}` : `28.${(q.quarter * 3 + 1).toString().padStart(2, '0')}.${profile.year}`}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-6">
-                      <div className="text-right">
-                        <p className="font-black text-slate-900">{q.advancePayment.toLocaleString()} ₽</p>
-                      </div>
-                      <Badge variant={i === 0 ? 'default' : 'secondary'} className={cn(
-                        "rounded-lg px-2",
-                        i === 0 ? "bg-emerald-500" : i === 1 ? "bg-amber-400" : "bg-slate-200 text-slate-500"
+                    <div className="text-right">
+                      <p className="font-black text-slate-900 text-lg leading-none">{q.advancePayment.toLocaleString()} ₽</p>
+                      <Badge variant="secondary" className={cn(
+                        "mt-2 text-[9px] uppercase font-black px-2 py-0.5 rounded-md",
+                        i === 0 ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500"
                       )}>
-                        {i === 0 ? 'Уплачен' : i === 1 ? 'Скоро' : 'Будет'}
+                        {i === 0 ? 'Уплачен' : 'Ожидается'}
                       </Badge>
                     </div>
                   </div>
@@ -234,36 +183,44 @@ export default function IPPage() {
               </CardContent>
             </Card>
 
-            {/* Календарь платежей */}
-            <Card className="shadow-xl border-none bg-slate-900 text-white">
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2 text-white">
-                  <CalendarDays className="h-5 w-5 text-primary" /> Календарь платежей
+            {/* Dark Payment Schedule */}
+            <Card className="shadow-2xl border-none bg-slate-900 text-white rounded-[2.5rem] overflow-hidden">
+              <CardHeader className="p-8 pb-4">
+                <CardTitle className="text-xl flex items-center gap-3 text-white">
+                  <CalendarDays className="h-6 w-6 text-emerald-400" /> Календарь платежей
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
+              <CardContent className="p-8 pt-0">
+                <div className="space-y-5">
                   {results?.paymentSchedule.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between py-2 border-b border-white/10 last:border-0">
-                      <div className="flex items-center gap-3">
-                        <Circle className={cn(
-                          "h-2 w-2",
-                          item.type === 'tax' ? "fill-primary text-primary" : 
-                          item.type === 'advance' ? "fill-amber-400 text-amber-400" : "fill-emerald-400 text-emerald-400"
+                    <div key={idx} className="flex items-center justify-between py-3 border-b border-white/5 last:border-0 group cursor-default">
+                      <div className="flex items-center gap-4">
+                        <div className={cn(
+                          "h-2 w-2 rounded-full",
+                          item.type === 'tax' ? "bg-primary shadow-[0_0_8px_rgba(37,99,235,0.8)]" : 
+                          item.type === 'advance' ? "bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]" : "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"
                         )} />
                         <div>
-                          <p className="text-xs font-bold text-white/90">{item.description}</p>
-                          <p className="text-[10px] font-bold text-white/40 uppercase tracking-tighter">{item.date}</p>
+                          <p className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors">{item.description}</p>
+                          <p className="text-[10px] font-bold text-white/30 uppercase tracking-widest">{item.date}</p>
                         </div>
                       </div>
-                      <span className="font-black text-sm">{item.amount.toLocaleString()} ₽</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-black text-base text-white/90">{item.amount.toLocaleString()} ₽</span>
+                        <ChevronRight className="h-4 w-4 text-white/10 group-hover:text-white/40 transition-all group-hover:translate-x-1" />
+                      </div>
                     </div>
                   ))}
                 </div>
-                <div className="mt-6 p-4 bg-white/5 rounded-2xl border border-white/10 flex items-start gap-3">
-                   <Info className="h-5 w-5 text-primary shrink-0" />
-                   <p className="text-[10px] text-white/60 leading-relaxed font-medium">
-                     С 2024 года все налоги уплачиваются через Единый Налоговый Счет (ЕНС). Указанные сроки — крайние даты списания средств с ЕНП.
+                
+                <div className="mt-10 p-5 bg-white/5 rounded-3xl border border-white/10 flex items-start gap-4 backdrop-blur-sm">
+                   <div className="p-2 bg-emerald-500/10 rounded-xl">
+                      <Info className="h-5 w-5 text-emerald-400 shrink-0" />
+                   </div>
+                   <p className="text-[10px] text-white/50 leading-relaxed font-medium">
+                     Налоги уплачиваются через <strong>Единый Налоговый Счет (ЕНС)</strong>. 
+                     Указанные суммы должны быть на балансе ЕНС не позднее даты списания. 
+                     Для ИП на УСН вычет взносов возможен даже без их фактической оплаты в 2025 году.
                    </p>
                 </div>
               </CardContent>
