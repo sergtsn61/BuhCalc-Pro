@@ -109,3 +109,58 @@ export interface QuarterAdvance {
   cumulativePaidAdvance: number;
   advanceToPay: number;
 }
+
+// ООО ОСНО (НДС)
+export interface OOONDSCalculationInput {
+  year: number;
+  quarters: OSONOQuarterData[];
+  employees: EmployeeSalary[];
+  isSmallBusiness: boolean;
+  ndsRate: number;                    // 20% по умолчанию
+  hasReducedNDS: boolean;             // Есть ли операции с 10% НДС
+}
+
+export interface OSONOQuarterData {
+  quarter: 1 | 2 | 3 | 4;
+  revenueWithNDS: number;            // Выручка с НДС
+  revenueWithoutNDS: number;         // Выручка без НДС (авторасчёт)
+  ndsFromSales: number;              // НДС с продаж (исходящий)
+  expensesWithNDS: number;           // Расходы с НДС
+  expensesWithoutNDS: number;        // Расходы без НДС (авторасчёт)
+  ndsFromPurchases: number;          // НДС с покупок (входящий)
+  salaryExpenses: number;            // ФОТ
+  contributionExpenses: number;      // Взносы
+  otherExpensesNoNDS: number;        // Аренда, амортизация и т.д.
+}
+
+export interface OOONDSResult {
+  ndsFromSales: number;
+  ndsFromPurchases: number;
+  ndsToPay: number;
+  ndsToRefund: number;
+  revenue: number;
+  expenses: number;
+  profit: number;
+  profitTax: number;
+  profitTaxFederal: number;
+  profitTaxRegional: number;
+  totalSalary: number;
+  totalNDFL: number;
+  totalContributions: number;
+  totalTaxes: number;
+  netProfit: number;
+  effectiveRate: number;
+  taxBurdenPercent: number;
+  dividendsBeforeNDFL: number;
+  dividendsNDFL: number;
+  dividendsNet: number;
+  quarterResults: OSONOQuarterResult[];
+  paymentSchedule: PaymentScheduleItem[];
+}
+
+export interface OSONOQuarterResult {
+  quarter: 1 | 2 | 3 | 4;
+  nds: number;
+  profitTaxAdvance: number;
+  ndsMonthly: number[];
+}
