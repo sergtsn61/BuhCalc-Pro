@@ -6,14 +6,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
   LayoutDashboard, 
-  UserCircle, 
-  Calculator, 
-  LineChart, 
   Settings, 
-  MessageSquareQuote, 
-  ArrowLeftRight,
+  User, 
+  Building2, 
+  Factory, 
+  Coins, 
+  FileText,
+  Calculator,
   TrendingUp,
-  FileText
+  MessageSquareQuote
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { 
@@ -29,13 +30,14 @@ import {
 } from '@/components/ui/sidebar';
 
 const navItems = [
-  { name: 'Обзор', href: '/', icon: LayoutDashboard },
-  { name: 'Профиль бизнеса', href: '/profile', icon: UserCircle },
-  { name: 'Учет доходов', href: '/tracking', icon: Calculator },
-  { name: 'Сравнение систем', href: '/comparison', icon: ArrowLeftRight },
-  { name: 'Отчеты', href: '/reports', icon: FileText },
-  { name: 'AI Помощник', href: '/assistant', icon: MessageSquareQuote },
-  { name: 'Настройки', href: '/settings', icon: Settings },
+  { id: 'dashboard', label: 'Сводка', icon: LayoutDashboard, path: '/' },
+  { id: 'settings', label: 'Настройки', icon: Settings, path: '/settings' },
+  { id: 'ip', label: 'ИП', icon: User, path: '/ip' },
+  { id: 'ooo-usn', label: 'ООО УСН', icon: Building2, path: '/ooo-usn' },
+  { id: 'ooo-nds', label: 'ООО с НДС', icon: Factory, path: '/ooo-nds' },
+  { id: 'contributions', label: 'Взносы', icon: Coins, path: '/contributions' },
+  { id: 'export', label: 'Экспорт', icon: FileText, path: '/export' },
+  { id: 'assistant', label: 'AI Помощник', icon: MessageSquareQuote, path: '/assistant' },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -52,28 +54,28 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </div>
               <div>
                 <h1 className="text-xl font-bold tracking-tight text-sidebar-primary">BuhCalc <span className="text-accent">Pro</span></h1>
-                <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest">Enterprise</p>
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest">v0.1</p>
               </div>
             </div>
           </SidebarHeader>
           <SidebarContent className="p-4">
             <SidebarMenu>
               {navItems.map((item) => (
-                <SidebarMenuItem key={item.name}>
+                <SidebarMenuItem key={item.id}>
                   <SidebarMenuButton
                     asChild
-                    isActive={pathname === item.href}
-                    tooltip={item.name}
+                    isActive={pathname === item.path}
+                    tooltip={item.label}
                     className={cn(
                       "transition-all duration-200 py-6 px-4 rounded-xl",
-                      pathname === item.href 
+                      pathname === item.path 
                         ? "bg-primary/10 text-primary font-semibold shadow-inner" 
                         : "hover:bg-accent/10"
                     )}
                   >
-                    <Link href={item.href} className="flex items-center gap-3">
-                      <item.icon className={cn("h-5 w-5", pathname === item.href ? "text-primary" : "text-muted-foreground")} />
-                      <span className="text-sm">{item.name}</span>
+                    <Link href={item.path} className="flex items-center gap-3">
+                      <item.icon className={cn("h-5 w-5", pathname === item.path ? "text-primary" : "text-muted-foreground")} />
+                      <span className="text-sm">{item.label}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -86,13 +88,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <SidebarTrigger className="mr-4" />
             <div className="flex-1">
               <h2 className="text-lg font-semibold capitalize text-foreground/80">
-                {navItems.find(i => i.href === pathname)?.name || 'BuhCalc Pro'}
+                {navItems.find(i => i.path === pathname)?.label || 'BuhCalc Pro'}
               </h2>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 bg-accent/10 px-3 py-1 rounded-full">
                 <TrendingUp className="h-4 w-4 text-accent" />
-                <span className="text-xs font-bold text-accent uppercase tracking-tighter">Live Calculations</span>
+                <span className="text-xs font-bold text-accent uppercase tracking-tighter">Live Stats</span>
               </div>
             </div>
           </header>

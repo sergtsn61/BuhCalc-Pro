@@ -1,5 +1,6 @@
 
 export type LegalEntityType = 'OOO_USN' | 'OOO_NDS' | 'IP';
+export type TaxpayerType = 'ip' | 'ooo-usn' | 'ooo-nds';
 export type UsnType = 'income' | 'income_expense';
 export type TaxPeriod = 'Q1' | 'Q2' | 'Q3' | 'Q4' | 'Year';
 
@@ -60,4 +61,12 @@ export interface AppSettings {
   autoSave: boolean;
   showFormulas: boolean;
   showKBK: boolean;
+}
+
+export interface NavItem {
+  id: string;
+  label: string;
+  icon: any; // Using lucide components
+  path: string;
+  badge?: string;
 }
