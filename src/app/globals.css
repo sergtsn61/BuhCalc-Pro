@@ -4,27 +4,28 @@
 
 @layer base {
   :root {
-    --primary: 221 83% 45%; /* Немного темнее для лучшего контраста */
-    --primary-foreground: 0 0% 100%;
-    
     --background: 208 33% 95%;
     --foreground: 221 50% 10%;
     
     --card: 0 0% 100%;
     --card-foreground: 221 50% 10%;
+    
     --popover: 0 0% 100%;
     --popover-foreground: 221 50% 10%;
     
-    --accent: 161 84% 30%; /* Темнее для контраста */
-    --accent-foreground: 0 0% 100%;
-    
-    --muted: 221 20% 90%;
-    --muted-foreground: 221 15% 35%; /* Темнее для контраста */
+    --primary: 221 83% 45%;
+    --primary-foreground: 0 0% 100%;
     
     --secondary: 221 30% 92%;
     --secondary-foreground: 221 50% 15%;
     
-    --destructive: 0 84.2% 50%; /* Темнее для контраста */
+    --muted: 221 20% 90%;
+    --muted-foreground: 221 15% 35%;
+    
+    --accent: 161 84% 30%;
+    --accent-foreground: 0 0% 100%;
+    
+    --destructive: 0 84.2% 50%;
     --destructive-foreground: 0 0% 98%;
     
     --border: 221 20% 80%;
@@ -42,6 +43,45 @@
     --sidebar-border: 221 20% 90%;
     --sidebar-ring: 221 83% 45%;
   }
+
+  .dark {
+    --background: 222 47% 11%;
+    --foreground: 213 31% 91%;
+    
+    --card: 222 47% 13%;
+    --card-foreground: 213 31% 91%;
+    
+    --popover: 222 47% 13%;
+    --popover-foreground: 213 31% 91%;
+    
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 11%;
+    
+    --secondary: 222 47% 18%;
+    --secondary-foreground: 213 31% 91%;
+    
+    --muted: 223 47% 18%;
+    --muted-foreground: 215 20% 65%;
+    
+    --accent: 161 84% 45%;
+    --accent-foreground: 222 47% 11%;
+    
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    
+    --border: 222 47% 20%;
+    --input: 222 47% 20%;
+    --ring: 224 76% 48%;
+
+    --sidebar-background: 222 47% 13%;
+    --sidebar-foreground: 213 31% 91%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 223 47% 18%;
+    --sidebar-accent-foreground: 213 31% 91%;
+    --sidebar-border: 222 47% 20%;
+    --sidebar-ring: 224 76% 48%;
+  }
 }
 
 @layer base {
@@ -49,7 +89,6 @@
     @apply border-border outline-offset-2;
   }
   
-  /* Улучшенный фокус для доступности */
   *:focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
@@ -58,34 +97,6 @@
     @apply bg-background text-foreground font-body antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
-  
-  html {
-    scroll-behavior: smooth;
-  }
-
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  ::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    @apply bg-slate-300 rounded-full hover:bg-slate-400 transition-colors;
-  }
-}
-
-@keyframes countUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-number {
-  animation: countUp 0.5s ease-out forwards;
-}
-
-[data-sidebar="sidebar"] {
-  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .no-scrollbar::-webkit-scrollbar {
