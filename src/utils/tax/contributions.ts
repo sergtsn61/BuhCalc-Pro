@@ -1,3 +1,4 @@
+
 'use client';
 
 import { TAX_RATES_2025 } from './constants';
@@ -24,6 +25,11 @@ export function calculateSalaryTaxes(
   netSalary: number;
   totalCost: number;
 } {
+  // Валидация входных данных для предотвращения NaN
+  const salary = Math.max(0, Number(monthlySalary) || 0);
+  const cumulative = Math.max(0, Number(cumulativeIncomeBefore) || 0);
+  const accRate = Math.max(0, Number(accidentRate) || 0);
+
   // Нормализация режима для совместимости с булевым флагом isSmallBusiness
   let tariff: ContributionTariff = 'standard';
   if (typeof regime === 'boolean') {
@@ -34,8 +40,8 @@ export function calculateSalaryTaxes(
 
   // 1. Расчет НДФЛ (Прогрессивная шкала 2025)
   let ndfl = 0;
-  let remainingSalary = monthlySalary;
-  let currentNDFLBase = cumulativeIncomeBefore;
+  let remainingSalary = salary;
+  let currentNDFLBase = cumulative;
 
   const brackets = TAX_RATES_2025.NDFL_BRACKETS_2025;
 
@@ -57,18 +63,18 @@ export function calculateSalaryTaxes(
 
   if (tariff === 'it' || tariff === 'sez') {
     // Льготный тариф 7.6%: платится только до предельной базы, после - 0%
-    const beforeLimit = Math.max(0, Math.min(monthlySalary, limit - cumulativeIncomeBefore));
+    const beforeLimit = Math.max(0, Math.min(salary, limit - cumulative));
     contributions = beforeLimit * (TAX_RATES_2025.DISCOUNTED_TARIFF_RATE / 100);
   } else if (tariff === 'msp') {
     // МСП: 30% до МРОТ (пока не превышен лимит), 15% свыше МРОТ
-    const mrotPart = Math.min(monthlySalary, mrot);
-    const aboveMrotPart = Math.max(0, monthlySalary - mrot);
+    const mrotPart = Math.min(salary, mrot);
+    const aboveMrotPart = Math.max(0, salary - mrot);
     
     // Логика для части МРОТ (30% -> 15.1% при превышении лимита)
-    if (cumulativeIncomeBefore + mrotPart <= limit) {
+    if (cumulative + mrotPart <= limit) {
       contributions += mrotPart * 0.3;
     } else {
-      const beforeLimit = Math.max(0, limit - cumulativeIncomeBefore);
+      const beforeLimit = Math.max(0, limit - cumulative);
       const afterLimit = mrotPart - beforeLimit;
       contributions += (beforeLimit * 0.3) + (afterLimit * 0.151);
     }
@@ -77,14 +83,14 @@ export function calculateSalaryTaxes(
     contributions += aboveMrotPart * 0.15;
   } else {
     // Обычный тариф: 30% до лимита, 15.1% после
-    const beforeLimit = Math.max(0, Math.min(monthlySalary, limit - cumulativeIncomeBefore));
-    const afterLimit = Math.max(0, monthlySalary - beforeLimit);
+    const beforeLimit = Math.max(0, Math.min(salary, limit - cumulative));
+    const afterLimit = Math.max(0, salary - beforeLimit);
     contributions = (beforeLimit * 0.3) + (afterLimit * 0.151);
   }
 
-  const accidentInsurance = monthlySalary * (accidentRate / 100);
-  const netSalary = monthlySalary - ndfl;
-  const totalCost = monthlySalary + contributions + accidentInsurance;
+  const accidentInsurance = salary * (accRate / 100);
+  const netSalary = salary - ndfl;
+  const totalCost = salary + contributions + accidentInsurance;
 
   return {
     ndfl: Math.round(ndfl),

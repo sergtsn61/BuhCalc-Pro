@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Minus, Plus, Info } from "lucide-react";
+import { Minus, Plus, Info, AlertTriangle } from "lucide-react";
 import { Button } from "./button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
 
@@ -17,6 +17,7 @@ interface NumberInputProps extends Omit<React.InputHTMLAttributes<HTMLInputEleme
   suffix?: string;
   error?: string;
   tooltip?: string;
+  allowDecimals?: boolean;
 }
 
 export function NumberInput({
@@ -25,38 +26,68 @@ export function NumberInput({
   onChange,
   step = 1000,
   min = 0,
-  max,
+  max = 10000000000, // По умолчанию 10 млрд
   suffix = "₽",
   error,
   tooltip,
   className,
+  allowDecimals = true,
   ...props
 }: NumberInputProps) {
+  const [localError, setLocalError] = React.useState<string | null>(null);
+
   // Форматирование для отображения: 1 000 000
   const formatDisplay = (val: number) => {
-    return new Intl.NumberFormat('ru-RU').format(val);
+    if (isNaN(val)) return '0';
+    return new Intl.NumberFormat('ru-RU', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(val);
+  };
+
+  const validateAndChange = (val: number) => {
+    let cleanVal = val;
+    
+    // 1. Ограничение на отрицательные числа
+    if (cleanVal < min) {
+      cleanVal = min;
+      setLocalError(`Минимальное значение: ${min}`);
+    } else if (cleanVal > max) {
+      setLocalError(`Внимание: сумма превышает лимит (${formatDisplay(max)})`);
+    } else if (cleanVal > 1000000000) {
+      setLocalError("Предупреждение: сумма более 1 млрд ₽");
+    } else {
+      setLocalError(null);
+    }
+
+    // 2. Ограничение знаков после запятой
+    if (allowDecimals) {
+      cleanVal = Math.round(cleanVal * 100) / 100;
+    } else {
+      cleanVal = Math.floor(cleanVal);
+    }
+
+    onChange(cleanVal);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawValue = e.target.value.replace(/\s/g, '').replace(',', '.');
+    if (rawValue === '' || rawValue === '.') {
+      onChange(0);
+      return;
+    }
+    
     const numValue = parseFloat(rawValue);
     if (!isNaN(numValue)) {
-      if (max !== undefined && numValue > max) return;
-      onChange(numValue);
-    } else if (rawValue === '') {
-      onChange(0);
+      validateAndChange(numValue);
     }
   };
 
-  const increment = () => {
-    const newVal = value + step;
-    if (max === undefined || newVal <= max) onChange(newVal);
-  };
+  const increment = () => validateAndChange(value + step);
+  const decrement = () => validateAndChange(value - step);
 
-  const decrement = () => {
-    const newVal = value - step;
-    if (newVal >= min) onChange(newVal);
-  };
+  const hasError = !!error || !!localError;
+  const isWarning = localError?.includes("Внимание") || localError?.includes("Предупреждение");
 
   return (
     <div className="w-full space-y-1.5">
@@ -96,8 +127,9 @@ export function NumberInput({
           value={formatDisplay(value)}
           onChange={handleInputChange}
           className={cn(
-            "flex h-11 w-full rounded-xl border border-input bg-background px-12 py-2 text-center text-sm font-bold ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary transition-all",
-            error && "border-destructive focus-visible:ring-destructive/20",
+            "flex h-11 w-full rounded-xl border border-input bg-background px-12 py-2 text-center text-sm font-bold ring-offset-background focus-visible:outline-none focus-visible:ring-2 transition-all",
+            hasError && !isWarning ? "border-destructive focus-visible:ring-destructive/20" : "focus-visible:ring-primary/20 focus-visible:border-primary",
+            isWarning && "border-amber-400 focus-visible:ring-amber-200",
             className
           )}
           {...props}
@@ -113,12 +145,21 @@ export function NumberInput({
           size="icon"
           className="absolute right-1 h-9 w-9 rounded-lg border-none hover:bg-slate-100"
           onClick={increment}
-          disabled={max !== undefined && value >= max}
+          disabled={value >= max}
         >
           <Plus className="h-4 w-4" />
         </Button>
       </div>
-      {error && <p className="text-[10px] text-destructive font-bold uppercase ml-1">{error}</p>}
+      
+      {hasError && (
+        <div className={cn(
+          "flex items-center gap-1.5 text-[10px] font-bold uppercase ml-1 mt-1",
+          isWarning ? "text-amber-600" : "text-destructive"
+        )}>
+          {isWarning ? <AlertTriangle className="h-3 w-3" /> : null}
+          {error || localError}
+        </div>
+      )}
     </div>
   );
 }
