@@ -4,8 +4,8 @@ export interface QuarterData {
   quarter: 1 | 2 | 3 | 4;
   income: number;
   expenses: number;               // Для УСН 15%
-  paidContributions: number;      // Уплаченные взносы в этом квартале (для вычета)
-  paidTaxAdvance: number;         // Уже уплаченные авансы (для расчета остатка)
+  paidContributions: number;      // Уплаченные взносы (для истории)
+  paidTaxAdvance: number;         // Уплаченные авансы (для истории)
 }
 
 export interface IPCalculationInput {
@@ -30,10 +30,10 @@ export interface QuarterResult {
   expenses: number;
   taxBase: number;
   calculatedTax: number;          // Налог за конкретный квартал
-  cumulativeIncome: number;       // Нарастающий итог с начала года
-  cumulativeTax: number;          // Налог нарастающим итогом
-  deductionAvailable: number;     // Доступный вычет по взносам
-  advanceToPay: number;           // Итого к уплате за период
+  deduction: number;              // Примененный вычет за период
+  advancePayment: number;         // Итого к уплате за период
+  cumulativeIncome: number;       // Нарастающий итог доходов
+  cumulativeTax: number;          // Налог нарастающим итогом (нетто)
 }
 
 export interface IPCalculationResult {
@@ -43,7 +43,7 @@ export interface IPCalculationResult {
   totalIncome: number;
   totalExpenses: number;
   taxBase: number;
-  totalCalculatedTax: number;
+  calculatedTax: number;          // Итоговый начисления (брутто)
   
   // Страховые взносы
   fixedContributions: number;     // 53 658 руб на 2025
@@ -51,14 +51,14 @@ export interface IPCalculationResult {
   totalContributions: number;
   
   // Вычеты и налоги
-  totalTaxDeduction: number;      // На сколько уменьшили налог
-  finalTaxToPay: number;          // Остаток налога к уплате
-  totalFiscalLoad: number;        // Налоги + взносы итого
+  taxDeduction: number;           // На сколько уменьшили налог итого
+  taxToPay: number;               // Остаток налога к уплате (чистый)
+  totalPayments: number;          // Налоги + взносы итого
   
   // Специфика УСН 15%
-  isMinTaxApplied?: boolean;
-  minTaxAmount?: number;
+  minTax?: number;
+  useMinTax?: boolean;
   
-  effectiveTaxRate: number;       // Реальный % нагрузки от дохода
+  effectiveRate: number;          // Реальный % нагрузки от дохода
   paymentSchedule: PaymentScheduleItem[];
 }
