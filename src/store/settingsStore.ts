@@ -67,6 +67,7 @@ interface SettingsState {
   updateTaxRates: (rates: Partial<TaxRates>) => void;
   markAsSaved: () => void;
   resetToDefaults: () => void;
+  importFullState: (data: { profile: BusinessProfile; tracking: QuarterData[]; settings: AppSettings }) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -104,11 +105,17 @@ export const useSettingsStore = create<SettingsState>()(
         isDirty: false,
         lastSavedAt: new Date().toISOString()
       }),
+      importFullState: (data) => set({
+        profile: data.profile,
+        tracking: data.tracking,
+        settings: data.settings,
+        isDirty: false,
+        lastSavedAt: new Date().toISOString()
+      }),
     }),
     {
       name: 'buhcalc-pro-storage',
       storage: createJSONStorage(() => localStorage),
-      // Не сохраняем флаг isDirty, так как при загрузке данные всегда считаются сохраненными
       partialize: (state) => ({
         profile: state.profile,
         tracking: state.tracking,

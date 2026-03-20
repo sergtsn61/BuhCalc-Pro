@@ -1,7 +1,7 @@
 
 "use client";
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -19,14 +19,31 @@ import {
   RotateCcw,
   AlertCircle,
   FileText,
-  Coins
+  Coins,
+  Download,
+  Upload,
+  Database,
+  ShieldCheck
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function SettingsPage() {
-  const { settings, updateSettings, updateTaxRates, resetToDefaults, profile } = useSettingsStore();
+  const { settings, updateSettings, updateTaxRates, resetToDefaults, profile, tracking, importFullState } = useSettingsStore();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showImportConfirm, setShowImportConfirm] = useState(false);
+  const [pendingImportData, setPendingImportData] = useState<any>(null);
 
   const handleReset = () => {
     if (confirm('Вы уверены, что хотите сбросить все настройки к значениям по умолчанию?')) {
@@ -39,6 +56,85 @@ export default function SettingsPage() {
     }
   };
 
+  const handleExportData = () => {
+    const data = {
+      version: '1.0.0',
+      timestamp: new Date().toISOString(),
+      profile,
+      tracking,
+      settings
+    };
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `BuhCalc_Backup_${profile.name || 'data'}_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast({
+      title: "Данные экспортированы",
+      description: "Файл резервной копии успешно создан.",
+    });
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const json = JSON.parse(event.target?.result as string);
+        
+        // Базовая валидация структуры
+        if (json.profile && json.settings && Array.isArray(json.tracking)) {
+          setPendingImportData(json);
+          setShowImportConfirm(true);
+        } else {
+          toast({
+            variant: "destructive",
+            title: "Ошибка импорта",
+            description: "Некорректная структура файла резервной копии.",
+          });
+        }
+      } catch (err) {
+        toast({
+          variant: "destructive",
+          title: "Ошибка чтения файла",
+          description: "Файл не является валидным JSON.",
+        });
+      }
+    };
+    reader.readAsText(file);
+    // Очищаем input чтобы можно было выбрать тот же файл снова
+    if (e.target) e.target.value = '';
+  };
+
+  const confirmImport = () => {
+    if (pendingImportData) {
+      importFullState({
+        profile: pendingImportData.profile,
+        tracking: pendingImportData.tracking,
+        settings: pendingImportData.settings
+      });
+      
+      toast({
+        title: "Данные восстановлены",
+        description: "Профиль и настройки успешно загружены из файла.",
+      });
+    }
+    setShowImportConfirm(false);
+    setPendingImportData(null);
+  };
+
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
@@ -49,15 +145,18 @@ export default function SettingsPage() {
       </div>
 
       <Tabs defaultValue="organization" className="w-full">
-        <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 mb-6 shadow-inner">
-          <TabsTrigger value="organization" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm">
+        <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 mb-6 shadow-inner flex overflow-x-auto no-scrollbar">
+          <TabsTrigger value="organization" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1 md:flex-none">
             Организация
           </TabsTrigger>
-          <TabsTrigger value="rates" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm">
+          <TabsTrigger value="rates" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1 md:flex-none">
             Ставки налогов
           </TabsTrigger>
-          <TabsTrigger value="ui" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm">
+          <TabsTrigger value="ui" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1 md:flex-none">
             Интерфейс
+          </TabsTrigger>
+          <TabsTrigger value="data" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm flex-1 md:flex-none">
+            Данные
           </TabsTrigger>
         </TabsList>
 
@@ -290,6 +389,71 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="data">
+          <div className="grid gap-6">
+            <Card className="shadow-xl border-none">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Database className="h-5 w-5 text-primary" /> Управление данными
+                </CardTitle>
+                <CardDescription>Экспорт и импорт всей информации для создания бэкапов или переноса данных.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100 space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-emerald-500/10 rounded-xl text-emerald-600">
+                        <Download className="h-5 w-5" />
+                      </div>
+                      <h3 className="font-bold">Резервное копирование</h3>
+                    </div>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Скачайте файл в формате JSON со всеми вашими данными (профиль, настройки, транзакции за кварталы).
+                    </p>
+                    <Button onClick={handleExportData} variant="outline" className="w-full rounded-xl gap-2 border-emerald-200 text-emerald-600 hover:bg-emerald-50">
+                      Экспортировать JSON
+                    </Button>
+                  </div>
+
+                  <div className="p-6 bg-slate-50 rounded-[2rem] border border-slate-100 space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-primary/10 rounded-xl text-primary">
+                        <Upload className="h-5 w-5" />
+                      </div>
+                      <h3 className="font-bold">Восстановление данных</h3>
+                    </div>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Загрузите ранее созданный файл бэкапа. Это полностью заменит ваши текущие данные.
+                    </p>
+                    <input 
+                      type="file" 
+                      ref={fileInputRef} 
+                      className="hidden" 
+                      accept=".json" 
+                      onChange={handleFileChange} 
+                    />
+                    <Button onClick={handleImportClick} variant="primary" className="w-full rounded-xl gap-2">
+                      Импортировать JSON
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="p-6 bg-blue-50 rounded-[2rem] border border-blue-100 flex items-start gap-4">
+                   <div className="p-3 bg-white rounded-2xl shadow-sm text-blue-500">
+                     <ShieldCheck className="h-6 w-6" />
+                   </div>
+                   <div>
+                     <p className="text-sm font-bold text-blue-900">Безопасность данных</p>
+                     <p className="text-xs text-blue-700/70 mt-1 leading-relaxed">
+                       Ваши данные хранятся локально в вашем браузере. Экспорт позволяет вам контролировать свою информацию и использовать её на других устройствах.
+                     </p>
+                   </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
       </Tabs>
 
       <div className="flex items-center justify-between pt-6 border-t">
@@ -301,6 +465,25 @@ export default function SettingsPage() {
           <RotateCcw className="h-4 w-4" /> Сбросить настройки к дефолтным
         </Button>
       </div>
+
+      <AlertDialog open={showImportConfirm} onOpenChange={setShowImportConfirm}>
+        <AlertDialogContent className="rounded-[2rem]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertCircle className="h-5 w-5" /> Подтверждение импорта
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Вы собираетесь загрузить данные из файла. Это <strong>полностью перезапишет</strong> текущий профиль, настройки и историю поквартальных расчетов. Это действие нельзя отменить.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl">Отмена</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmImport} className="bg-destructive text-white hover:bg-destructive/90 rounded-xl">
+              Подтвердить замену
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
