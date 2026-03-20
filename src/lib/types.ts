@@ -1,22 +1,73 @@
 
 export type LegalEntityType = 'OOO_USN' | 'OOO_NDS' | 'IP';
-export type TaxpayerType = 'ip' | 'ooo-usn' | 'ooo-nds';
-export type UsnType = 'income' | 'income_expense';
+export type TaxSystem = 'usn-6' | 'usn-15' | 'osno' | 'patent' | 'npd';
+export type Quarter = 'q1' | 'q2' | 'q3' | 'q4' | 'year';
 export type TaxPeriod = 'Q1' | 'Q2' | 'Q3' | 'Q4' | 'Year';
 
 export interface BusinessProfile {
-  legalEntityType: LegalEntityType;
-  inn: string;
   name: string;
+  inn: string;
+  legalEntityType: LegalEntityType;
+  taxSystem: TaxSystem;
   region: string;
-  usnType?: UsnType;
-  usnRate?: number;
+  year: number;
+  currentQuarter: Quarter;
   hasEmployees: boolean;
   employeeCount: number;
   isSmallBusiness: boolean;
-  usesPatent?: boolean;
-  reducedRates: boolean;
+  registrationDate?: string;
+  // Поля для совместимости с существующей логикой
+  usnType?: 'income' | 'income_expense';
+  usnRate?: number;
   itCompany: boolean;
+  reducedRates: boolean;
+}
+
+export interface TaxRates {
+  // УСН
+  usnIncomeRate: number;
+  usnIncomeExpenseRate: number;
+  usnMinTaxRate: number;
+  
+  // НДС
+  ndsRate: number;
+  ndsReducedRate: number;
+  
+  // Налог на прибыль
+  profitTaxRate: number;
+  profitTaxFederal: number;
+  profitTaxRegional: number;
+  
+  // НДФЛ
+  ndflRate: number;
+  ndflHighRate: number;
+  
+  // Страховые взносы (Общий тариф)
+  pensionRate: number;
+  medicalRate: number;
+  socialRate: number;
+  accidentRate: number;
+  
+  // Единый тариф (МСП)
+  unifiedRate: number;
+  unifiedReducedRate: number;
+  unifiedLimit: number;
+
+  // ИП фиксированные (2024-2025)
+  ipFixedContribution: number;
+  ipAdditionalPensionRate: number;
+}
+
+export interface AppSettings {
+  roundingMode: 'up' | 'down' | 'nearest';
+  theme: 'light' | 'dark' | 'system';
+  language: 'ru' | 'en';
+  autoSave: boolean;
+  showFormulas: boolean;
+  showKBK: boolean;
+  numberFormat: 'spaces' | 'commas';
+  showHints: boolean;
+  taxRates: TaxRates;
 }
 
 export interface QuarterData {
@@ -54,15 +105,6 @@ export interface TaxCalculationResult {
   }[];
 }
 
-export interface AppSettings {
-  roundingMode: 'up' | 'down' | 'nearest';
-  theme: 'light' | 'dark' | 'system';
-  language: 'ru' | 'en';
-  autoSave: boolean;
-  showFormulas: boolean;
-  showKBK: boolean;
-}
-
 export interface NavItem {
   id: string;
   label: string;
@@ -72,13 +114,13 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'Сводка', icon: '📊', path: '/' },
-  { id: 'ip', label: 'ИП', icon: '👤', path: '/ip' },
-  { id: 'ooo-usn', label: 'ООО УСН', icon: '🏢', path: '/ooo-usn' },
-  { id: 'ooo-nds', label: 'ООО с НДС', icon: '🏭', path: '/ooo-nds' },
-  { id: 'contributions', label: 'Взносы', icon: '💰', path: '/contributions' },
-  { id: 'assistant', label: 'AI Помощник', icon: '🤖', path: '/assistant' },
-  { id: 'export', label: 'Экспорт', icon: '📄', path: '/export' },
-  { id: 'ui-showcase', label: 'Витрина UI', icon: '🎨', path: '/ui-showcase' },
-  { id: 'settings', label: 'Настройки', icon: '⚙️', path: '/settings' },
+  { id: 'dashboard', label: 'Сводка', icon: 'dashboard', path: '/' },
+  { id: 'ip', label: 'ИП', icon: 'ip', path: '/ip' },
+  { id: 'ooo-usn', label: 'ООО УСН', icon: 'ooo-usn', path: '/ooo-usn' },
+  { id: 'ooo-nds', label: 'ООО с НДС', icon: 'ooo-nds', path: '/ooo-nds' },
+  { id: 'contributions', label: 'Взносы', icon: 'contributions', path: '/contributions' },
+  { id: 'assistant', label: 'AI Помощник', icon: 'assistant', path: '/assistant' },
+  { id: 'export', label: 'Экспорт', icon: 'export', path: '/export' },
+  { id: 'ui-showcase', label: 'Витрина UI', icon: 'settings', path: '/ui-showcase' },
+  { id: 'settings', label: 'Настройки', icon: 'settings', path: '/settings' },
 ];
