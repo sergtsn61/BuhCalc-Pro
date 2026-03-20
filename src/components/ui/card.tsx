@@ -3,19 +3,20 @@ import { cn } from "@/lib/utils"
 
 const Card = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & { variant?: 'default' | 'elevated' | 'bordered' }
+  React.HTMLAttributes<HTMLDivElement> & { variant?: 'default' | 'elevated' | 'bordered' | 'glass' }
 >(({ className, variant = 'default', ...props }, ref) => {
   const variants = {
-    default: "bg-card border border-border shadow-sm",
-    elevated: "bg-card border-none shadow-xl shadow-slate-200/50",
-    bordered: "bg-transparent border-2 border-dashed border-slate-200 shadow-none",
+    default: "bg-card border border-border shadow-sm hover:shadow-md",
+    elevated: "bg-card border-none shadow-xl shadow-slate-200/50 hover:translate-y-[-2px]",
+    bordered: "bg-transparent border-2 border-dashed border-slate-200 shadow-none hover:border-primary/30",
+    glass: "bg-white/70 backdrop-blur-md border border-white/20 shadow-lg",
   }
   
   return (
     <div
       ref={ref}
       className={cn(
-        "rounded-3xl transition-all duration-300",
+        "rounded-[2rem] transition-all duration-300 ease-in-out",
         variants[variant],
         className
       )}

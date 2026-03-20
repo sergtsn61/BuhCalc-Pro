@@ -1,25 +1,20 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Primary Color: #2563eb -> HSL(221, 83%, 53%) */
     --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
     
-    /* Background Color: #EBF1F7 -> HSL(208, 33%, 95%) */
     --background: 208 33% 95%;
     --foreground: 221 50% 10%;
     
-    /* Card/Popover */
     --card: 0 0% 100%;
     --card-foreground: 221 50% 10%;
     --popover: 0 0% 100%;
     --popover-foreground: 221 50% 10%;
     
-    /* Accent Color: #10b981 -> HSL(161, 84%, 39%) */
     --accent: 161 84% 39%;
     --accent-foreground: 0 0% 100%;
     
@@ -36,53 +31,16 @@
     --input: 221 20% 85%;
     --ring: 221 83% 53%;
     
-    --radius: 0.75rem;
+    --radius: 1rem;
 
-    --sidebar-background: 221 40% 97%;
+    --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 221 50% 20%;
     --sidebar-primary: 221 83% 53%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 221 40% 90%;
+    --sidebar-accent: 221 40% 96%;
     --sidebar-accent-foreground: 221 83% 30%;
-    --sidebar-border: 221 20% 90%;
+    --sidebar-border: 221 20% 92%;
     --sidebar-ring: 221 83% 53%;
-
-    --chart-1: 221 83% 53%;
-    --chart-2: 161 84% 39%;
-    --chart-3: 200 60% 50%;
-    --chart-4: 220 70% 60%;
-    --chart-5: 180 50% 45%;
-  }
-
-  .dark {
-    --background: 221 50% 10%;
-    --foreground: 208 33% 95%;
-    --card: 221 50% 12%;
-    --card-foreground: 208 33% 95%;
-    --popover: 221 50% 12%;
-    --popover-foreground: 208 33% 95%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 221 50% 10%;
-    --secondary: 221 30% 20%;
-    --secondary-foreground: 208 33% 95%;
-    --muted: 221 30% 20%;
-    --muted-foreground: 221 20% 65%;
-    --accent: 161 84% 39%;
-    --accent-foreground: 221 50% 10%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 208 33% 95%;
-    --border: 221 30% 25%;
-    --input: 221 30% 25%;
-    --ring: 217 91% 60%;
-    
-    --sidebar-background: 221 50% 8%;
-    --sidebar-foreground: 221 20% 80%;
-    --sidebar-primary: 217 91% 60%;
-    --sidebar-primary-foreground: 221 50% 10%;
-    --sidebar-accent: 221 40% 20%;
-    --sidebar-accent-foreground: 208 33% 95%;
-    --sidebar-border: 221 30% 25%;
-    --sidebar-ring: 217 91% 60%;
   }
 }
 
@@ -91,9 +49,47 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body;
+    @apply bg-background text-foreground font-body antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-headline;
+  
+  /* Плавный скролл */
+  html {
+    scroll-behavior: smooth;
   }
+
+  /* Стилизация полосы прокрутки */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-300 rounded-full hover:bg-slate-400 transition-colors;
+  }
+}
+
+/* Кастомные анимации для чисел */
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-number {
+  animation: countUp 0.5s ease-out forwards;
+}
+
+/* Улучшение переходов для Sidebar */
+[data-sidebar="sidebar"] {
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

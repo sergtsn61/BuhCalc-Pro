@@ -6,10 +6,12 @@ import { AppSidebar } from './AppSidebar';
 import { AppHeader } from './AppHeader';
 import { useStore } from '@/lib/store';
 import { useToast } from '@/hooks/use-toast';
+import { usePathname } from 'next/navigation';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { isDirty, markAsSaved } = useStore();
   const { toast } = useToast();
+  const pathname = usePathname();
 
   // 1. Автосохранение каждые 30 секунд при наличии изменений
   useEffect(() => {
@@ -58,30 +60,34 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex min-h-screen w-full bg-slate-50/50 font-body">
+      <div className="flex min-h-screen w-full bg-slate-50/50 font-body transition-colors duration-500">
         <AppSidebar />
         
-        <SidebarInset className="flex-1 flex flex-col min-w-0 bg-transparent">
+        <SidebarInset className="flex-1 flex flex-col min-w-0 bg-transparent transition-all duration-300">
           <AppHeader />
           
-          <main className="p-6 flex-1 overflow-y-auto">
-            <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+          <main className="p-4 md:p-8 flex-1 overflow-y-auto">
+            {/* Обертка для анимации переходов между страницами */}
+            <div 
+              key={pathname}
+              className="animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both max-w-7xl mx-auto"
+            >
               {children}
             </div>
           </main>
 
-          <footer className="h-10 flex items-center justify-between px-6 border-t bg-white/50 text-[10px] text-slate-400 font-bold uppercase tracking-widest">
+          <footer className="h-12 flex items-center justify-between px-8 border-t bg-white/50 text-[10px] text-slate-400 font-bold uppercase tracking-widest backdrop-blur-sm">
             <div className="flex items-center gap-4">
-              <span>&copy; 2025 BuhCalc Pro</span>
+              <span className="hover:text-primary transition-colors cursor-default">&copy; 2025 BuhCalc Pro</span>
               <span className="hidden sm:inline opacity-30">|</span>
-              <span className="hidden sm:inline">Professional FinTech Edition</span>
+              <span className="hidden sm:inline">Advanced Analytics Edition</span>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-                Локальный режим активен
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)] animate-pulse" />
+                <span className="text-slate-500">Online Local Cloud</span>
               </div>
-              <span className="opacity-60">v0.1.5</span>
+              <span className="opacity-60 font-mono">v0.1.8-alpha</span>
             </div>
           </footer>
         </SidebarInset>
