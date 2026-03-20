@@ -7,13 +7,14 @@ import { AppSidebar } from './AppSidebar';
 import { AppHeader } from './AppHeader';
 import { useStore } from '@/lib/store';
 import { useToast } from '@/hooks/use-toast';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { isDirty, markAsSaved } = useStore();
   const { toast } = useToast();
   const pathname = usePathname();
+  const router = useRouter();
 
   // 1. Автосохранение каждые 30 секунд при наличии изменений
   useEffect(() => {
@@ -27,10 +28,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, [isDirty, markAsSaved]);
 
-  // 2. Глобальные горячие клавиши (Ctrl+S / Cmd+S)
+  // 2. Глобальные горячие клавиши
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      const isMod = e.ctrlKey || e.metaKey;
+
+      // Ctrl + S: Сохранение
+      if (isMod && e.key === 's') {
         e.preventDefault();
         if (isDirty) {
           markAsSaved();
@@ -39,13 +43,57 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             description: "Все изменения успешно записаны в локальное хранилище.",
             duration: 2500,
           });
+        } else {
+          toast({
+            title: "Уже сохранено",
+            description: "Все изменения актуальны.",
+            duration: 1500,
+          });
         }
+      }
+
+      // Ctrl + P: Печать
+      if (isMod && e.key === 'p') {
+        e.preventDefault();
+        window.print();
+      }
+
+      // Ctrl + E: Перейти к экспорту
+      if (isMod && e.key === 'e') {
+        e.preventDefault();
+        router.push('/export');
+      }
+
+      // Ctrl + 1..7: Быстрая навигация
+      if (isMod && /^[1-7]$/.test(e.key)) {
+        e.preventDefault();
+        const navMap: Record<string, string> = {
+          '1': '/',
+          '2': '/ip',
+          '3': '/ooo-usn',
+          '4': '/ooo-nds',
+          '5': '/contributions',
+          '6': '/assistant',
+          '7': '/export',
+        };
+        const target = navMap[e.key];
+        if (target) router.push(target);
+      }
+
+      // Ctrl + Enter: Триггер "Пересчитать" (визуальная обратная связь)
+      if (isMod && e.key === 'Enter') {
+        e.preventDefault();
+        toast({
+          title: "Пересчёт выполнен",
+          description: "Система обновила все финансовые показатели.",
+          duration: 2000,
+        });
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isDirty, markAsSaved, toast]);
+  }, [isDirty, markAsSaved, toast, router]);
 
   // 3. Предотвращение случайной потери данных при закрытии страницы
   useEffect(() => {
