@@ -1,4 +1,3 @@
-
 export type LegalEntityType = 'OOO_USN' | 'OOO_NDS' | 'IP';
 export type TaxSystem = 'usn-6' | 'usn-15' | 'osno' | 'patent' | 'npd';
 export type Quarter = 'q1' | 'q2' | 'q3' | 'q4' | 'year';
@@ -16,7 +15,6 @@ export interface BusinessProfile {
   employeeCount: number;
   isSmallBusiness: boolean;
   registrationDate?: string;
-  // Поля для совместимости с существующей логикой
   usnType?: 'income' | 'income_expense';
   usnRate?: number;
   itCompany: boolean;
@@ -42,7 +40,7 @@ export interface TaxRates {
   ndflRate: number;
   ndflHighRate: number;
   
-  // Страховые взносы (Общий тариф)
+  // Страховые взносы
   pensionRate: number;
   medicalRate: number;
   socialRate: number;
@@ -56,6 +54,7 @@ export interface TaxRates {
   // ИП фиксированные (2024-2025)
   ipFixedContribution: number;
   ipAdditionalPensionRate: number;
+  ipPensionMax: number;
 }
 
 export interface AppSettings {
