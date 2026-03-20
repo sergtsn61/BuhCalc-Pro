@@ -66,7 +66,18 @@ export interface AppSettings {
 export interface NavItem {
   id: string;
   label: string;
-  icon: any; // Using lucide components
+  icon: string;
   path: string;
   badge?: string;
 }
+
+export const NAV_ITEMS: NavItem[] = [
+  { id: 'dashboard', label: 'Сводка', icon: '📊', path: '/' },
+  { id: 'ip', label: 'ИП', icon: '👤', path: '/ip' },
+  { id: 'ooo-usn', label: 'ООО УСН', icon: '🏢', path: '/ooo-usn' },
+  { id: 'ooo-nds', label: 'ООО с НДС', icon: '🏭', path: '/ooo-nds' },
+  { id: 'contributions', label: 'Взносы', icon: '💰', path: '/contributions' },
+  { id: 'export', label: 'Экспорт', icon: '📄', path: '/export' },
+  { id: 'assistant', label: 'AI Помощник', icon: '🤖', path: '/assistant' },
+  { id: 'settings', label: 'Настройки', icon: '⚙️', path: '/settings' },
+];
