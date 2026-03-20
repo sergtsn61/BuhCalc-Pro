@@ -77,7 +77,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'ooo-usn', label: 'ООО УСН', icon: '🏢', path: '/ooo-usn' },
   { id: 'ooo-nds', label: 'ООО с НДС', icon: '🏭', path: '/ooo-nds' },
   { id: 'contributions', label: 'Взносы', icon: '💰', path: '/contributions' },
-  { id: 'export', label: 'Экспорт', icon: '📄', path: '/export' },
   { id: 'assistant', label: 'AI Помощник', icon: '🤖', path: '/assistant' },
+  { id: 'export', label: 'Экспорт', icon: '📄', path: '/export' },
   { id: 'settings', label: 'Настройки', icon: '⚙️', path: '/settings' },
 ];
