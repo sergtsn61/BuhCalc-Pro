@@ -2,6 +2,12 @@
 
 import { TAX_RATES_2025 } from './constants';
 
+export type ContributionTariff = 
+  | 'standard'    // 30% / 15.1%
+  | 'msp'         // МСП: 30% (до МРОТ) / 15% (свыше МРОТ)
+  | 'it'          // IT-компании: 7.6% / 0%
+  | 'sez';        // ОЭЗ, СЭЗ, Сколково: 7.6% / 0%
+
 /**
  * Расчет налогов и взносов с зарплаты одного сотрудника (2025)
  * С учетом предельной базы и прогрессивного НДФЛ.
@@ -9,7 +15,7 @@ import { TAX_RATES_2025 } from './constants';
 export function calculateSalaryTaxes(
   monthlySalary: number,
   cumulativeIncomeBefore: number,
-  isSmallBusiness: boolean,
+  regime: ContributionTariff | boolean = 'standard',
   accidentRate: number = 0.2
 ): {
   ndfl: number;
@@ -18,6 +24,14 @@ export function calculateSalaryTaxes(
   netSalary: number;
   totalCost: number;
 } {
+  // Нормализация режима для совместимости с булевым флагом isSmallBusiness
+  let tariff: ContributionTariff = 'standard';
+  if (typeof regime === 'boolean') {
+    tariff = regime ? 'msp' : 'standard';
+  } else {
+    tariff = regime;
+  }
+
   // 1. Расчет НДФЛ (Прогрессивная шкала 2025)
   let ndfl = 0;
   let remainingSalary = monthlySalary;
@@ -41,9 +55,12 @@ export function calculateSalaryTaxes(
   const mrot = TAX_RATES_2025.MROT_2025;
   const limit = TAX_RATES_2025.UNIFIED_LIMIT_2025;
 
-  if (isSmallBusiness) {
+  if (tariff === 'it' || tariff === 'sez') {
+    // Льготный тариф 7.6%: платится только до предельной базы, после - 0%
+    const beforeLimit = Math.max(0, Math.min(monthlySalary, limit - cumulativeIncomeBefore));
+    contributions = beforeLimit * (TAX_RATES_2025.DISCOUNTED_TARIFF_RATE / 100);
+  } else if (tariff === 'msp') {
     // МСП: 30% до МРОТ (пока не превышен лимит), 15% свыше МРОТ
-    // Часть в пределах МРОТ
     const mrotPart = Math.min(monthlySalary, mrot);
     const aboveMrotPart = Math.max(0, monthlySalary - mrot);
     
@@ -56,8 +73,7 @@ export function calculateSalaryTaxes(
       contributions += (beforeLimit * 0.3) + (afterLimit * 0.151);
     }
     
-    // Часть выше МРОТ (всегда льготные 15% для МСП, т.к. это меньше чем 15.1%)
-    // Примечание: льгота 15% для МСП не ограничена предельной базой, если она выгоднее (а она выгоднее)
+    // Часть выше МРОТ: 15% для МСП (фиксировано законом как пониженный тариф)
     contributions += aboveMrotPart * 0.15;
   } else {
     // Обычный тариф: 30% до лимита, 15.1% после

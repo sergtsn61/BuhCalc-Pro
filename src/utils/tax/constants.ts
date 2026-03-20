@@ -38,6 +38,7 @@ export const TAX_RATES_2025 = {
   UNIFIED_RATE: 30,
   UNIFIED_REDUCED_RATE: 15.1,
   UNIFIED_LIMIT_2025: 2_225_000,
+  DISCOUNTED_TARIFF_RATE: 7.6, // IT, ОЭЗ, Сколково
 
   // Разбивка внутри единого тарифа (информационно)
   PENSION_RATE: 22,

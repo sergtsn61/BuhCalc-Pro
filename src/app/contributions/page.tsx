@@ -20,9 +20,10 @@ import {
   ShieldCheck,
   Calculator,
   BarChart3,
-  AlertTriangle
+  AlertTriangle,
+  Zap
 } from 'lucide-react';
-import { calculateSalaryTaxes } from '@/utils/tax/contributions';
+import { calculateSalaryTaxes, ContributionTariff } from '@/utils/tax/contributions';
 import { TAX_RATES_2025 } from '@/utils/tax/constants';
 import { 
   BarChart, 
@@ -47,7 +48,7 @@ export default function ContributionsPage() {
     { id: '1', name: 'Иванов А.А.', salary: 250000 },
     { id: '2', name: 'Петрова М.И.', salary: 60000 },
   ]);
-  const [regime, setRegime] = useState<'standard' | 'msp'>('standard');
+  const [regime, setRegime] = useState<ContributionTariff>('standard');
   const [accidentRate, setAccidentRate] = useState(0.2);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>('1');
 
@@ -71,7 +72,7 @@ export default function ContributionsPage() {
     return employees.map(emp => {
       let cumulative = 0;
       const monthlyResults = Array.from({ length: 12 }).map((_, i) => {
-        const calc = calculateSalaryTaxes(emp.salary, cumulative, regime === 'msp', accidentRate);
+        const calc = calculateSalaryTaxes(emp.salary, cumulative, regime, accidentRate);
         cumulative += emp.salary;
         return { month: i + 1, ...calc };
       });
@@ -82,8 +83,9 @@ export default function ContributionsPage() {
       
       // Месяц превышения лимита
       const limitMonth = monthlyResults.find(m => {
-        const standardContribution = emp.salary * 0.3;
-        return m.contributions < standardContribution && regime === 'standard';
+        const isStandardReduction = regime === 'standard' && m.contributions < (emp.salary * 0.3);
+        const isITReduction = (regime === 'it' || regime === 'sez') && m.contributions < (emp.salary * 0.076);
+        return isStandardReduction || isITReduction;
       })?.month;
 
       return {
@@ -93,7 +95,6 @@ export default function ContributionsPage() {
         totalYearlyNDFL,
         totalYearlyCost,
         limitMonth,
-        // Для таблицы берем текущий месяц (Январь)
         currentCalc: monthlyResults[0]
       };
     });
@@ -128,16 +129,16 @@ export default function ContributionsPage() {
               <Coins className="h-4 w-4" /> Налоги с ФОТ
             </div>
             <h1 className="text-4xl font-black tracking-tight text-slate-900">Страховые взносы 2025</h1>
-            <p className="text-slate-500 max-w-lg">Детальный расчет взносов с учетом предельной базы 2 225 000 ₽.</p>
+            <p className="text-slate-500 max-w-lg">Детальный расчет взносов с учетом предельной базы 2 225 000 ₽ и льготных тарифов.</p>
           </div>
 
-          <div className="bg-white p-4 rounded-3xl border shadow-sm flex flex-wrap gap-6">
+          <div className="bg-white p-4 rounded-3xl border shadow-sm flex flex-wrap gap-6 items-center">
             <div className="space-y-3">
               <Label className="text-[10px] font-black uppercase text-slate-400 ml-1">Тариф организации</Label>
               <RadioGroup 
                 value={regime} 
                 onValueChange={(val: any) => setRegime(val)}
-                className="flex gap-4"
+                className="flex flex-wrap gap-4"
               >
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="standard" id="std" />
@@ -146,6 +147,14 @@ export default function ContributionsPage() {
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="msp" id="msp" />
                   <Label htmlFor="msp" className="text-xs font-bold text-emerald-600">МСП (15%)</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="it" id="it" />
+                  <Label htmlFor="it" className="text-xs font-bold text-blue-600">IT (7.6%)</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="sez" id="sez" />
+                  <Label htmlFor="sez" className="text-xs font-bold text-purple-600">ОЭЗ/СЭЗ (7.6%)</Label>
                 </div>
               </RadioGroup>
             </div>
@@ -339,6 +348,9 @@ export default function ContributionsPage() {
                             {regime === 'msp' && (
                               <p className="text-[9px] text-emerald-400 font-medium">Льгота МСП (15% сверх МРОТ)</p>
                             )}
+                            {(regime === 'it' || regime === 'sez') && (
+                              <p className="text-[9px] text-blue-400 font-medium">Льгота IT/СЭЗ (7.6%)</p>
+                            )}
                           </div>
                           <span className="font-black text-white/90">{selectedEmp.currentCalc.contributions.toLocaleString()} ₽</span>
                         </div>
@@ -354,7 +366,11 @@ export default function ContributionsPage() {
                         <AlertTriangle className="h-4 w-4 text-blue-400 shrink-0" />
                         <div>
                           <p className="text-[10px] font-bold text-blue-200">Предельная база будет достигнута</p>
-                          <p className="text-[10px] text-blue-300/70">В {selectedEmp.limitMonth}-м месяце года. С этого момента взносы снизятся до 15.1%.</p>
+                          <p className="text-[10px] text-blue-300/70">
+                            {regime === 'it' || regime === 'sez' 
+                              ? `В ${selectedEmp.limitMonth}-м месяце. После этого взносы составят 0%.` 
+                              : `В ${selectedEmp.limitMonth}-м месяце. С этого момента взносы снизятся до 15.1%.`}
+                          </p>
                         </div>
                       </div>
                     )}
@@ -366,8 +382,8 @@ export default function ContributionsPage() {
                     </div>
 
                     <div className="flex items-start gap-3 p-4 bg-primary/10 rounded-2xl text-[10px] text-primary-200/80 leading-relaxed font-medium">
-                      <Info className="h-4 w-4 shrink-0 text-primary-400" />
-                      С 2025 года действует 5-ступенчатая шкала НДФЛ. Расчет выше учитывает это автоматически на основе годового дохода сотрудника.
+                      <Zap className="h-4 w-4 shrink-0 text-amber-400" />
+                      С 2025 года для IT и Сколково действует тариф 7.6% до лимита 2.225 млн ₽. После превышения лимита взносы обнуляются.
                     </div>
                   </>
                 ) : (
