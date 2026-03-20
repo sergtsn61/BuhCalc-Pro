@@ -3,14 +3,16 @@
 import { OOONDSCalculationInput, OOONDSResult, OSONOQuarterResult, PaymentScheduleItem } from '@/types/calculations';
 import { TAX_RATES_2025 } from './constants';
 import { calculateSalaryTaxes } from './contributions';
+import { calculateNDS, calculateNDSMonthlyPayments } from './ndsTax';
+import { calculateProfitTax } from './profitTax';
 
 /**
- * Расчет налогов на ОСНО (НДС + Налог на прибыль)
+ * Расчет налогов на ОСНО (НДС + Налог на прибыль + Зарплаты)
  */
 export function calculateOOONDS(input: OOONDSCalculationInput): OOONDSResult {
   const { quarters, employees, isSmallBusiness, year, ndsRate } = input;
 
-  // 1. Расчет зарплатных налогов (годовые)
+  // 1. Расчет зарплатных налогов (годовые показатели)
   const salaryResults = employees
     .filter(e => e.isActive)
     .map(e => calculateSalaryTaxes(e.salary, 0, isSmallBusiness));
@@ -18,84 +20,96 @@ export function calculateOOONDS(input: OOONDSCalculationInput): OOONDSResult {
   const monthlyGross = employees.filter(e => e.isActive).reduce((sum, e) => sum + e.salary, 0);
   const monthlyNDFL = salaryResults.reduce((sum, r) => sum + r.ndfl, 0);
   const monthlyContributions = salaryResults.reduce((sum, r) => sum + r.contributions + r.accidentInsurance, 0);
+  const monthlyAccident = salaryResults.reduce((sum, r) => sum + r.accidentInsurance, 0);
 
   const totalSalaryYear = monthlyGross * 12;
   const totalNDFLYear = monthlyNDFL * 12;
-  const totalContributionsYear = monthlyContributions * 12;
+  const totalContributionsYear = (monthlyContributions - monthlyAccident) * 12;
+  const totalAccidentYear = monthlyAccident * 12;
 
-  // 2. Расчет по кварталам
+  // 2. Поквартальный расчет НДС и Прибыли
   let totalRevenueNoNDS = 0;
-  let totalExpensesNoNDS = 0;
+  let totalCostNoNDS = 0;
   let totalNDFSales = 0;
   let totalNDFPurchases = 0;
+  let totalOtherExpenses = 0;
+
+  const schedule: PaymentScheduleItem[] = [];
 
   const quarterResults: OSONOQuarterResult[] = quarters.map(q => {
-    // НДС расчеты
-    const revNoNDS = q.revenueWithNDS / (1 + ndsRate / 100);
-    const ndsOut = q.revenueWithNDS - revNoNDS;
+    // НДС расчеты через ядро ndsTax
+    const ndsCalc = calculateNDS(q.revenueWithNDS, q.expensesWithNDS, ndsRate);
     
-    const expNoNDS = q.expensesWithNDS / (1 + ndsRate / 100);
-    const ndsIn = q.expensesWithNDS - expNoNDS;
+    totalRevenueNoNDS += ndsCalc.revenueWithoutNDS;
+    totalCostNoNDS += ndsCalc.expensesWithoutNDS;
+    totalNDFSales += ndsCalc.ndsFromSales;
+    totalNDFPurchases += ndsCalc.ndsFromPurchases;
+    totalOtherExpenses += q.otherExpensesNoNDS;
 
-    const ndsToPay = Math.max(0, ndsOut - ndsIn);
-    
-    totalRevenueNoNDS += revNoNDS;
-    totalExpensesNoNDS += (expNoNDS + q.salaryExpenses + q.contributionExpenses + q.otherExpensesNoNDS);
-    totalNDFSales += ndsOut;
-    totalNDFPurchases += ndsIn;
-
-    // Налог на прибыль (кумулятивно упрощенно для авансов)
-    const currentProfit = Math.max(0, revNoNDS - (expNoNDS + q.salaryExpenses + q.contributionExpenses + q.otherExpensesNoNDS));
-    const profitTaxAdv = currentProfit * (TAX_RATES_2025.PROFIT_TAX / 100);
+    // Формируем график платежей НДС (1/3 ежемесячно)
+    if (ndsCalc.ndsToPay > 0) {
+      const monthly = calculateNDSMonthlyPayments(ndsCalc.ndsToPay);
+      const nextMonth = q.quarter * 3 + 1;
+      
+      monthly.forEach((amt, idx) => {
+        const payMonth = (nextMonth + idx) % 12 || 12;
+        const payYear = nextMonth + idx > 12 ? year + 1 : year;
+        schedule.push({
+          date: `28.${payMonth.toString().padStart(2, '0')}.${payYear}`,
+          description: `НДС ${idx + 1}/3 за ${q.quarter} кв`,
+          amount: amt,
+          type: 'tax',
+          status: 'upcoming'
+        });
+      });
+    }
 
     return {
       quarter: q.quarter,
-      nds: ndsToPay,
-      profitTaxAdvance: profitTaxAdv,
-      ndsMonthly: [ndsToPay / 3, ndsToPay / 3, ndsToPay / 3]
+      nds: ndsCalc.ndsToPay,
+      profitTaxAdvance: 0, // упрощенно
+      ndsMonthly: calculateNDSMonthlyPayments(ndsCalc.ndsToPay)
     };
   });
 
-  const totalProfit = Math.max(0, totalRevenueNoNDS - totalExpensesNoNDS);
-  const profitTax = totalProfit * (TAX_RATES_2025.PROFIT_TAX / 100);
-  const ndsResult = totalNDFSales - totalNDFPurchases;
+  // 3. Итоговый налог на прибыль
+  // Расходы для прибыли = Себестоимость (без НДС) + ФОТ + Взносы + Прочие расходы
+  const totalExpensesForProfit = totalCostNoNDS + totalSalaryYear + totalContributionsYear + totalAccidentYear + totalOtherExpenses;
+  const profitTaxCalc = calculateProfitTax(totalRevenueNoNDS, totalExpensesForProfit);
 
-  const netProfit = totalProfit - profitTax;
-  const totalTaxes = (ndsResult > 0 ? ndsResult : 0) + profitTax + totalNDFLYear + totalContributionsYear;
+  const ndsToPayTotal = Math.max(0, totalNDFSales - totalNDFPurchases);
+  const totalTaxes = ndsToPayTotal + profitTaxCalc.tax + totalNDFLYear + totalContributionsYear + totalAccidentYear;
+  
+  const netProfit = profitTaxCalc.profit - profitTaxCalc.tax;
 
-  // Дивиденды
-  const divNDFLRate = 0.13;
-  const divNDFL = netProfit * divNDFLRate;
+  // 4. Дивиденды (НДФЛ 13%)
+  const divNDFL = netProfit > 0 ? netProfit * 0.13 : 0;
 
-  // Платежи
-  const schedule: PaymentScheduleItem[] = [];
-  quarterResults.forEach(q => {
-    // НДС платится 3 частями
-    const m1 = (q.quarter * 3 + 1) % 12 || 12;
+  // Добавляем налог на прибыль в график
+  if (profitTaxCalc.tax > 0) {
     schedule.push({
-      date: `28.${m1.toString().padStart(2, '0')}.${year}`,
-      description: `НДС 1/3 за ${q.quarter} кв`,
-      amount: q.ndsMonthly[0],
+      date: `28.03.${year + 1}`,
+      description: `Налог на прибыль за ${year} год`,
+      amount: profitTaxCalc.tax,
       type: 'tax',
       status: 'upcoming'
     });
-    // И так далее... (упрощенно для примера)
-  });
+  }
 
   return {
     ndsFromSales: totalNDFSales,
     ndsFromPurchases: totalNDFPurchases,
-    ndsToPay: ndsResult > 0 ? ndsResult : 0,
-    ndsToRefund: ndsResult < 0 ? Math.abs(ndsResult) : 0,
+    ndsToPay: ndsToPayTotal,
+    ndsToRefund: totalNDFPurchases > totalNDFSales ? totalNDFPurchases - totalNDFSales : 0,
     revenue: totalRevenueNoNDS,
-    expenses: totalExpensesNoNDS,
-    profit: totalProfit,
-    profitTax,
-    profitTaxFederal: totalProfit * (TAX_RATES_2025.PROFIT_TAX_FEDERAL / 100),
-    profitTaxRegional: totalProfit * (TAX_RATES_2025.PROFIT_TAX_REGIONAL / 100),
+    expenses: totalExpensesForProfit,
+    profit: profitTaxCalc.profit,
+    profitTax: profitTaxCalc.tax,
+    profitTaxFederal: profitTaxCalc.taxFederal,
+    profitTaxRegional: profitTaxCalc.taxRegional,
     totalSalary: totalSalaryYear,
     totalNDFL: totalNDFLYear,
-    totalContributions: totalContributionsYear,
+    totalContributions: totalContributionsYear + totalAccidentYear,
     totalTaxes,
     netProfit,
     effectiveRate: totalRevenueNoNDS > 0 ? (totalTaxes / totalRevenueNoNDS) * 100 : 0,
@@ -104,6 +118,10 @@ export function calculateOOONDS(input: OOONDSCalculationInput): OOONDSResult {
     dividendsNDFL: divNDFL,
     dividendsNet: netProfit - divNDFL,
     quarterResults,
-    paymentSchedule: schedule
+    paymentSchedule: schedule.sort((a, b) => {
+      const dateA = a.date.split('.').reverse().join('');
+      const dateB = b.date.split('.').reverse().join('');
+      return dateA.localeCompare(dateB);
+    })
   };
 }

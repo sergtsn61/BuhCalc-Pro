@@ -11,17 +11,27 @@ import { Switch } from '@/components/ui/switch';
 import { OSNOIncomeForm } from '@/components/calculators/osno/OSNOIncomeForm';
 import { OSNOResultPanel } from '@/components/calculators/osno/OSNOResultPanel';
 import { USNSalaryBlock } from '@/components/calculators/ooo/USNSalaryBlock';
-import { Factory, Users, Calculator, TrendingUp, ShieldCheck } from 'lucide-react';
+import { 
+  Factory, 
+  Users, 
+  Calculator, 
+  TrendingUp, 
+  ShieldCheck,
+  Receipt,
+  FileText
+} from 'lucide-react';
 import { EmployeeSalary, OSONOQuarterData } from '@/types/calculations';
 
 export default function OOONdsPage() {
   const { profile, tracking, updateProfile, updateTracking, isLoaded } = useStore();
   
   const [employees, setEmployees] = useState<EmployeeSalary[]>([
-    { id: '1', name: 'Генеральный директор', salary: 150000, isActive: true },
-    { id: '2', name: 'Главный бухгалтер', salary: 100000, isActive: true },
+    { id: '1', name: 'Генеральный директор', salary: 250000, isActive: true },
+    { id: '2', name: 'Коммерческий директор', salary: 180000, isActive: true },
+    { id: '3', name: 'Главный бухгалтер', salary: 120000, isActive: true },
   ]);
 
+  // Маппинг данных из стора в формат ОСНО
   const osnoTracking = useMemo(() => {
     const quarters = [1, 2, 3, 4];
     return quarters.map(q => {
@@ -32,7 +42,7 @@ export default function OOONdsPage() {
         expensesWithNDS: existing?.expenses || 0,
         salaryExpenses: existing?.salaryFund || 0,
         contributionExpenses: existing?.paidContributions || 0,
-        otherExpensesNoNDS: 0,
+        otherExpensesNoNDS: existing?.ndsIncoming || 0, // временно используем это поле для прочих расходов
         revenueWithoutNDS: 0,
         ndsFromSales: 0,
         expensesWithoutNDS: 0,
@@ -46,7 +56,12 @@ export default function OOONdsPage() {
     const newTracking = [...tracking];
     const index = newTracking.findIndex(t => t.period === period);
     
-    const storeField = field === 'revenueWithNDS' ? 'revenue' : field === 'expensesWithNDS' ? 'expenses' : null;
+    // Определяем в какое поле стора сохранять
+    let storeField: any = null;
+    if (field === 'revenueWithNDS') storeField = 'revenue';
+    if (field === 'expensesWithNDS') storeField = 'expenses';
+    if (field === 'otherExpensesNoNDS') storeField = 'ndsIncoming';
+
     if (!storeField) return;
 
     if (index >= 0) {
@@ -57,11 +72,11 @@ export default function OOONdsPage() {
         year: profile.year,
         revenue: storeField === 'revenue' ? value : 0,
         expenses: storeField === 'expenses' ? value : 0,
+        ndsIncoming: storeField === 'ndsIncoming' ? value : 0,
+        ndsOutgoing: 0,
         salaryFund: 0,
         paidContributions: 0,
         paidAdvances: 0,
-        ndsIncoming: 0,
-        ndsOutgoing: 0,
         employeeCount: employees.length
       });
     }
@@ -78,7 +93,7 @@ export default function OOONdsPage() {
       ndsRate: 20,
       hasReducedNDS: false
     });
-  }, [profile, osnoTracking, employees, isLoaded]);
+  }, [profile.year, profile.isSmallBusiness, osnoTracking, employees, isLoaded]);
 
   if (!isLoaded) return null;
 
@@ -90,13 +105,13 @@ export default function OOONdsPage() {
             <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest">
               <Factory className="h-4 w-4" /> Общая система (ОСНО)
             </div>
-            <h1 className="text-4xl font-black tracking-tight text-slate-900">ООО с НДС</h1>
-            <p className="text-slate-500 max-w-lg">Комплексный расчет НДС 20%, налога на прибыль и зарплатной нагрузки в одном интерфейсе.</p>
+            <h1 className="text-4xl font-black tracking-tight text-slate-900">ООО с НДС 20%</h1>
+            <p className="text-slate-500 max-w-lg">Профессиональный расчёт налогов ОСНО: НДС, прибыль и зарплаты в 2025 году.</p>
           </div>
 
           <div className="flex items-center gap-3 bg-white p-3 rounded-2xl border shadow-sm border-slate-200/60">
             <div className="flex items-center gap-3 px-3">
-               <Label className="text-[10px] font-black uppercase text-slate-400">Льготы МСП</Label>
+               <Label className="text-[10px] font-black uppercase text-slate-400">Льготы МСП (взносы 15%)</Label>
                <Switch 
                  checked={profile.isSmallBusiness} 
                  onCheckedChange={(val) => updateProfile({ isSmallBusiness: val })} 
@@ -106,23 +121,30 @@ export default function OOONdsPage() {
         </div>
 
         <Tabs defaultValue="finance" className="w-full">
-          <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 mb-8 shadow-inner">
-            <TabsTrigger value="finance" className="rounded-xl px-10 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
-              <ShieldCheck className="h-4 w-4 mr-2" /> НДС и Прибыль
+          <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 mb-8 shadow-inner overflow-x-auto">
+            <TabsTrigger value="finance" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+              <Calculator className="h-4 w-4 mr-2" /> Финансы
             </TabsTrigger>
-            <TabsTrigger value="employees" className="rounded-xl px-10 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
-              <Users className="h-4 w-4 mr-2" /> Сотрудники
+            <TabsTrigger value="employees" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+              <Users className="h-4 w-4 mr-2" /> Персонал
             </TabsTrigger>
-            <TabsTrigger value="results" className="rounded-xl px-10 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
-              <TrendingUp className="h-4 w-4 mr-2" /> Итоги года
+            <TabsTrigger value="results" className="rounded-xl px-8 h-full font-bold data-[state=active]:bg-white data-[state=active]:text-primary shadow-none">
+              <TrendingUp className="h-4 w-4 mr-2" /> Результаты
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="finance">
+          <TabsContent value="finance" className="space-y-6">
             <Card className="shadow-xl border-none">
               <CardHeader>
-                <CardTitle>Операционные данные</CardTitle>
-                <CardDescription>Введите суммы выручки и закупок с НДС для расчета налоговой базы.</CardDescription>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-primary/10 rounded-lg text-primary">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <CardTitle>Операционные показатели</CardTitle>
+                    <CardDescription>Введите суммы выручки и закупок с учётом НДС для корректного выделения налога.</CardDescription>
+                  </div>
+                </div>
               </CardHeader>
               <CardContent>
                 <OSNOIncomeForm data={osnoTracking} onUpdate={handleUpdate} />
@@ -134,7 +156,7 @@ export default function OOONdsPage() {
             <USNSalaryBlock 
               employees={employees}
               isSmallBusiness={profile.isSmallBusiness}
-              onAdd={() => setEmployees([...employees, { id: Date.now().toString(), name: 'Новый сотрудник', salary: 60000, isActive: true }])}
+              onAdd={() => setEmployees([...employees, { id: Date.now().toString(), name: 'Новый сотрудник', salary: 80000, isActive: true }])}
               onRemove={(id) => setEmployees(employees.filter(e => e.id !== id))}
               onUpdate={(id, field, val) => setEmployees(employees.map(e => e.id === id ? { ...e, [field]: val } : e))}
             />
