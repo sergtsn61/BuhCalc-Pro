@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useMemo } from 'react';
@@ -19,9 +18,9 @@ import {
   TrendingUp, 
   Wallet, 
   ShieldCheck,
-  ChevronRight,
   Calculator,
-  BarChart3
+  BarChart3,
+  AlertTriangle
 } from 'lucide-react';
 import { calculateSalaryTaxes } from '@/utils/tax/contributions';
 import { TAX_RATES_2025 } from '@/utils/tax/constants';
@@ -45,10 +44,10 @@ interface Employee {
 
 export default function ContributionsPage() {
   const [employees, setEmployees] = useState<Employee[]>([
-    { id: '1', name: 'Иванов А.А.', salary: 80000 },
+    { id: '1', name: 'Иванов А.А.', salary: 250000 },
     { id: '2', name: 'Петрова М.И.', salary: 60000 },
   ]);
-  const [regime, setRegime] = useState<'standard' | 'msp' | 'it'>('standard');
+  const [regime, setRegime] = useState<'standard' | 'msp'>('standard');
   const [accidentRate, setAccidentRate] = useState(0.2);
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>('1');
 
@@ -67,42 +66,58 @@ export default function ContributionsPage() {
     setEmployees(employees.map(e => e.id === id ? { ...e, [field]: value } : e));
   };
 
-  const results = useMemo(() => {
+  // Расчет на год вперед помесячно для учета предельной базы
+  const resultsByEmployee = useMemo(() => {
     return employees.map(emp => {
-      // Для простоты считаем без учета накопленного дохода за год в этой версии калькулятора
+      let cumulative = 0;
+      const monthlyResults = Array.from({ length: 12 }).map((_, i) => {
+        const calc = calculateSalaryTaxes(emp.salary, cumulative, regime === 'msp', accidentRate);
+        cumulative += emp.salary;
+        return { month: i + 1, ...calc };
+      });
+
+      const totalYearlyContributions = monthlyResults.reduce((sum, m) => sum + m.contributions + m.accidentInsurance, 0);
+      const totalYearlyNDFL = monthlyResults.reduce((sum, m) => sum + m.ndfl, 0);
+      const totalYearlyCost = monthlyResults.reduce((sum, m) => sum + m.totalCost, 0);
+      
+      // Месяц превышения лимита
+      const limitMonth = monthlyResults.find(m => {
+        const standardContribution = emp.salary * 0.3;
+        return m.contributions < standardContribution && regime === 'standard';
+      })?.month;
+
       return {
         ...emp,
-        calc: calculateSalaryTaxes(emp.salary, 0, regime === 'msp', accidentRate)
+        monthlyResults,
+        totalYearlyContributions,
+        totalYearlyNDFL,
+        totalYearlyCost,
+        limitMonth,
+        // Для таблицы берем текущий месяц (Январь)
+        currentCalc: monthlyResults[0]
       };
     });
   }, [employees, regime, accidentRate]);
 
   const totals = useMemo(() => {
-    return results.reduce((acc, curr) => ({
+    return resultsByEmployee.reduce((acc, curr) => ({
       salary: acc.salary + curr.salary,
-      ndfl: acc.ndfl + curr.calc.ndfl,
-      net: acc.net + curr.calc.netSalary,
-      contributions: acc.contributions + curr.calc.contributions + curr.calc.accidentInsurance,
-      total: acc.total + curr.calc.totalCost
-    }), { salary: 0, ndfl: 0, net: 0, contributions: 0, total: 0 });
-  }, [results]);
+      ndfl: acc.ndfl + curr.currentCalc.ndfl,
+      net: acc.net + curr.currentCalc.netSalary,
+      contributions: acc.contributions + curr.currentCalc.contributions + curr.currentCalc.accidentInsurance,
+      totalYearly: acc.totalYearly + curr.totalYearlyCost
+    }), { salary: 0, ndfl: 0, net: 0, contributions: 0, totalYearly: 0 });
+  }, [resultsByEmployee]);
 
-  const chartData = [
-    { name: 'Янв', value: totals.contributions },
-    { name: 'Фев', value: totals.contributions },
-    { name: 'Мар', value: totals.contributions },
-    { name: 'Апр', value: totals.contributions },
-    { name: 'Май', value: totals.contributions },
-    { name: 'Июн', value: totals.contributions },
-    { name: 'Июл', value: totals.contributions },
-    { name: 'Авг', value: totals.contributions },
-    { name: 'Сен', value: totals.contributions },
-    { name: 'Окт', value: totals.contributions },
-    { name: 'Ноя', value: totals.contributions },
-    { name: 'Дек', value: totals.contributions },
-  ];
+  const chartData = useMemo(() => {
+    return Array.from({ length: 12 }).map((_, i) => {
+      const monthContributions = resultsByEmployee.reduce((sum, emp) => sum + emp.monthlyResults[i].contributions + emp.monthlyResults[i].accidentInsurance, 0);
+      const monthNames = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
+      return { name: monthNames[i], value: Math.round(monthContributions) };
+    });
+  }, [resultsByEmployee]);
 
-  const selectedEmp = results.find(r => r.id === selectedEmployeeId);
+  const selectedEmp = resultsByEmployee.find(r => r.id === selectedEmployeeId);
 
   return (
     <AppLayout>
@@ -112,13 +127,13 @@ export default function ContributionsPage() {
             <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest">
               <Coins className="h-4 w-4" /> Налоги с ФОТ
             </div>
-            <h1 className="text-4xl font-black tracking-tight text-slate-900">Страховые взносы</h1>
-            <p className="text-slate-500 max-w-lg">Детальный расчет взносов и НДФЛ для организаций и ИП на 2025 год.</p>
+            <h1 className="text-4xl font-black tracking-tight text-slate-900">Страховые взносы 2025</h1>
+            <p className="text-slate-500 max-w-lg">Детальный расчет взносов с учетом предельной базы 2 225 000 ₽.</p>
           </div>
 
           <div className="bg-white p-4 rounded-3xl border shadow-sm flex flex-wrap gap-6">
             <div className="space-y-3">
-              <Label className="text-[10px] font-black uppercase text-slate-400 ml-1">Режим организации</Label>
+              <Label className="text-[10px] font-black uppercase text-slate-400 ml-1">Тариф организации</Label>
               <RadioGroup 
                 value={regime} 
                 onValueChange={(val: any) => setRegime(val)}
@@ -156,7 +171,7 @@ export default function ContributionsPage() {
               <CardHeader className="bg-slate-50/50 border-b flex flex-row items-center justify-between py-4">
                 <div>
                   <CardTitle className="text-base">Список сотрудников</CardTitle>
-                  <CardDescription className="text-[10px] uppercase font-bold text-slate-400">МРОТ 2025: {TAX_RATES_2025.MROT_2025.toLocaleString()} ₽</CardDescription>
+                  <CardDescription className="text-[10px] uppercase font-bold text-slate-400">Предельная база: 2 225 000 ₽</CardDescription>
                 </div>
                 <Button onClick={addEmployee} size="sm" variant="outline" className="rounded-xl gap-2 border-primary/20 text-primary hover:bg-primary/5">
                   <UserPlus className="h-4 w-4" /> Добавить
@@ -168,13 +183,13 @@ export default function ContributionsPage() {
                     <TableRow className="hover:bg-transparent border-none">
                       <TableHead className="font-bold text-slate-700 pl-6">Сотрудник</TableHead>
                       <TableHead className="text-center font-bold text-slate-700">Оклад</TableHead>
-                      <TableHead className="text-center font-bold text-slate-700">На руки</TableHead>
-                      <TableHead className="text-right pr-6 font-bold text-slate-700">Взносы</TableHead>
+                      <TableHead className="text-center font-bold text-slate-700">На руки (мес)</TableHead>
+                      <TableHead className="text-right pr-6 font-bold text-slate-700">Взносы (мес)</TableHead>
                       <TableHead className="w-[50px]"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {results.map((r) => (
+                    {resultsByEmployee.map((r) => (
                       <TableRow 
                         key={r.id} 
                         className={cn(
@@ -202,10 +217,15 @@ export default function ContributionsPage() {
                           </div>
                         </TableCell>
                         <TableCell className="text-center font-semibold text-slate-600">
-                          {r.calc.netSalary.toLocaleString()} ₽
+                          {r.currentCalc.netSalary.toLocaleString()} ₽
                         </TableCell>
-                        <TableCell className="text-right pr-6 font-black text-emerald-600">
-                          {(r.calc.contributions + r.calc.accidentInsurance).toLocaleString()} ₽
+                        <TableCell className="text-right pr-6">
+                          <div className="flex flex-col items-end">
+                            <span className="font-black text-emerald-600">{(r.currentCalc.contributions + r.currentCalc.accidentInsurance).toLocaleString()} ₽</span>
+                            {r.limitMonth && (
+                              <Badge variant="outline" className="text-[8px] h-4 py-0 px-1 border-amber-200 text-amber-600">Лимит в {r.limitMonth} мес.</Badge>
+                            )}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <Button 
@@ -222,7 +242,7 @@ export default function ContributionsPage() {
                   </TableBody>
                   <TableFooter className="bg-slate-900 text-white border-none">
                     <TableRow className="hover:bg-slate-900 border-none">
-                      <TableCell className="font-black uppercase tracking-widest text-[10px] text-white/50 pl-6">Итого за месяц</TableCell>
+                      <TableCell className="font-black uppercase tracking-widest text-[10px] text-white/50 pl-6">Итого за первый месяц</TableCell>
                       <TableCell className="text-center font-black">{totals.salary.toLocaleString()} ₽</TableCell>
                       <TableCell className="text-center font-black text-emerald-400">{totals.net.toLocaleString()} ₽</TableCell>
                       <TableCell className="text-right pr-6 font-black text-amber-400">{totals.contributions.toLocaleString()} ₽</TableCell>
@@ -244,15 +264,15 @@ export default function ContributionsPage() {
                <div className="p-6 bg-white rounded-[2rem] border shadow-sm flex items-start gap-4">
                   <div className="p-3 bg-emerald-500/10 rounded-2xl text-emerald-600"><TrendingUp className="h-6 w-6" /></div>
                   <div>
-                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Взносы (кв)</p>
-                    <p className="text-xl font-black text-slate-900">{(totals.contributions * 3).toLocaleString()} ₽</p>
+                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Взносы (мес)</p>
+                    <p className="text-xl font-black text-slate-900">{totals.contributions.toLocaleString()} ₽</p>
                   </div>
                </div>
                <div className="p-6 bg-slate-900 rounded-[2rem] shadow-lg flex items-start gap-4 text-white">
                   <div className="p-3 bg-white/10 rounded-2xl text-emerald-400"><Wallet className="h-6 w-6" /></div>
                   <div>
                     <p className="text-[10px] font-black uppercase text-white/40 tracking-widest">Всего (год)</p>
-                    <p className="text-xl font-black text-white">{((totals.salary + totals.contributions) * 12).toLocaleString()} ₽</p>
+                    <p className="text-xl font-black text-white">{totals.totalYearly.toLocaleString()} ₽</p>
                   </div>
                </div>
             </div>
@@ -260,9 +280,9 @@ export default function ContributionsPage() {
             <Card className="shadow-xl border-none rounded-[2rem] overflow-hidden">
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <BarChart3 className="h-5 w-5 text-primary" /> Динамика взносов за год
+                  <BarChart3 className="h-5 w-5 text-primary" /> Годовая динамика взносов
                 </CardTitle>
-                <CardDescription>С учетом текущего штата сотрудников</CardDescription>
+                <CardDescription>Снижение взносов после превышения лимита 2.225 млн ₽</CardDescription>
               </CardHeader>
               <CardContent className="h-[250px] pt-4">
                 <ResponsiveContainer width="100%" height="100%">
@@ -274,7 +294,12 @@ export default function ContributionsPage() {
                       cursor={{fill: 'rgba(0,0,0,0.02)'}}
                       contentStyle={{borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)'}}
                     />
-                    <Bar dataKey="value" fill="#10b981" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="value" fill="#10b981" radius={[6, 6, 0, 0]}>
+                      {chartData.map((entry, index) => {
+                        const isReduction = index > 0 && entry.value < chartData[0].value;
+                        return <Cell key={`cell-${index}`} fill={isReduction ? '#3b82f6' : '#10b981'} />;
+                      })}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -285,7 +310,7 @@ export default function ContributionsPage() {
             <Card className="shadow-2xl border-none bg-slate-900 text-white rounded-[2.5rem] overflow-hidden sticky top-24">
               <CardHeader className="p-8 pb-4">
                 <CardTitle className="text-lg flex items-center gap-2 text-white">
-                  <Calculator className="h-5 w-5 text-emerald-400" /> Детализация
+                  <Calculator className="h-5 w-5 text-emerald-400" /> Детализация сотрудника
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-8 pt-0 space-y-8">
@@ -299,15 +324,15 @@ export default function ContributionsPage() {
 
                     <div className="space-y-4">
                       <div className="flex justify-between items-center text-sm">
-                        <span className="text-white/50 font-bold">НДФЛ (13%)</span>
-                        <span className="font-black text-red-400">-{selectedEmp.calc.ndfl.toLocaleString()} ₽</span>
+                        <span className="text-white/50 font-bold">НДФЛ 2025</span>
+                        <span className="font-black text-red-400">-{selectedEmp.currentCalc.ndfl.toLocaleString()} ₽</span>
                       </div>
                       <div className="flex justify-between items-center text-sm">
                         <span className="text-white/50 font-bold">На руки (Net)</span>
-                        <span className="font-black text-emerald-400">{selectedEmp.calc.netSalary.toLocaleString()} ₽</span>
+                        <span className="font-black text-emerald-400">{selectedEmp.currentCalc.netSalary.toLocaleString()} ₽</span>
                       </div>
                       <div className="pt-4 border-t border-white/10 space-y-3">
-                        <p className="text-[10px] font-black uppercase text-white/30 tracking-widest mb-2">Страховые взносы</p>
+                        <p className="text-[10px] font-black uppercase text-white/30 tracking-widest mb-2">Взносы (Январь)</p>
                         <div className="flex justify-between items-start text-xs">
                           <div className="space-y-1">
                             <p className="font-bold">Единый тариф</p>
@@ -315,24 +340,34 @@ export default function ContributionsPage() {
                               <p className="text-[9px] text-emerald-400 font-medium">Льгота МСП (15% сверх МРОТ)</p>
                             )}
                           </div>
-                          <span className="font-black text-white/90">{selectedEmp.calc.contributions.toLocaleString()} ₽</span>
+                          <span className="font-black text-white/90">{selectedEmp.currentCalc.contributions.toLocaleString()} ₽</span>
                         </div>
                         <div className="flex justify-between items-center text-xs">
                           <span className="font-bold">Травматизм ({accidentRate}%)</span>
-                          <span className="font-black text-white/90">{selectedEmp.calc.accidentInsurance.toLocaleString()} ₽</span>
+                          <span className="font-black text-white/90">{selectedEmp.currentCalc.accidentInsurance.toLocaleString()} ₽</span>
                         </div>
                       </div>
                     </div>
 
+                    {selectedEmp.limitMonth && (
+                      <div className="p-4 bg-blue-500/10 rounded-2xl border border-blue-500/20 flex items-start gap-3">
+                        <AlertTriangle className="h-4 w-4 text-blue-400 shrink-0" />
+                        <div>
+                          <p className="text-[10px] font-bold text-blue-200">Предельная база будет достигнута</p>
+                          <p className="text-[10px] text-blue-300/70">В {selectedEmp.limitMonth}-м месяце года. С этого момента взносы снизятся до 15.1%.</p>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="p-6 bg-white/5 rounded-3xl border border-white/10 space-y-2">
-                       <p className="text-[10px] font-black uppercase text-white/40">Полная стоимость для компании</p>
-                       <p className="text-2xl font-black text-white">{selectedEmp.calc.totalCost.toLocaleString()} ₽</p>
-                       <p className="text-[10px] text-white/30 font-medium italic">Эффективная наценка: {((selectedEmp.calc.totalCost / selectedEmp.salary - 1) * 100).toFixed(1)}%</p>
+                       <p className="text-[10px] font-black uppercase text-white/40">Итого стоимость в год</p>
+                       <p className="text-2xl font-black text-white">{selectedEmp.totalYearlyCost.toLocaleString()} ₽</p>
+                       <p className="text-[10px] text-white/30 font-medium italic">Эффективная наценка: {((selectedEmp.totalYearlyCost / (selectedEmp.salary * 12) - 1) * 100).toFixed(1)}%</p>
                     </div>
 
                     <div className="flex items-start gap-3 p-4 bg-primary/10 rounded-2xl text-[10px] text-primary-200/80 leading-relaxed font-medium">
                       <Info className="h-4 w-4 shrink-0 text-primary-400" />
-                      Предельная база 2025 — 2 225 000 ₽. Свыше этой суммы взносы снижаются до 15.1%. При текущем окладе лимит не будет превышен в течение года.
+                      С 2025 года действует 5-ступенчатая шкала НДФЛ. Расчет выше учитывает это автоматически на основе годового дохода сотрудника.
                     </div>
                   </>
                 ) : (

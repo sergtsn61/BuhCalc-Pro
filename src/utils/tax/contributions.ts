@@ -4,6 +4,7 @@ import { TAX_RATES_2025 } from './constants';
 
 /**
  * Расчет налогов и взносов с зарплаты одного сотрудника (2025)
+ * С учетом предельной базы и прогрессивного НДФЛ.
  */
 export function calculateSalaryTaxes(
   monthlySalary: number,
@@ -20,18 +21,18 @@ export function calculateSalaryTaxes(
   // 1. Расчет НДФЛ (Прогрессивная шкала 2025)
   let ndfl = 0;
   let remainingSalary = monthlySalary;
-  let currentBase = cumulativeIncomeBefore;
+  let currentNDFLBase = cumulativeIncomeBefore;
 
   const brackets = TAX_RATES_2025.NDFL_BRACKETS_2025;
 
   for (const bracket of brackets) {
     if (remainingSalary <= 0) break;
-    if (currentBase < bracket.to) {
-      const availableInBracket = bracket.to - currentBase;
+    if (currentNDFLBase < bracket.to) {
+      const availableInBracket = bracket.to - currentNDFLBase;
       const salaryInThisBracket = Math.min(remainingSalary, availableInBracket);
       ndfl += salaryInThisBracket * (bracket.rate / 100);
       remainingSalary -= salaryInThisBracket;
-      currentBase += salaryInThisBracket;
+      currentNDFLBase += salaryInThisBracket;
     }
   }
 
@@ -41,28 +42,28 @@ export function calculateSalaryTaxes(
   const limit = TAX_RATES_2025.UNIFIED_LIMIT_2025;
 
   if (isSmallBusiness) {
-    // МСП: 30% до МРОТ, 15% свыше
+    // МСП: 30% до МРОТ (пока не превышен лимит), 15% свыше МРОТ
+    // Часть в пределах МРОТ
     const mrotPart = Math.min(monthlySalary, mrot);
     const aboveMrotPart = Math.max(0, monthlySalary - mrot);
     
-    // В пределах лимита часть МРОТ облагается 30%
+    // Логика для части МРОТ (30% -> 15.1% при превышении лимита)
     if (cumulativeIncomeBefore + mrotPart <= limit) {
       contributions += mrotPart * 0.3;
     } else {
-      contributions += mrotPart * 0.151;
+      const beforeLimit = Math.max(0, limit - cumulativeIncomeBefore);
+      const afterLimit = mrotPart - beforeLimit;
+      contributions += (beforeLimit * 0.3) + (afterLimit * 0.151);
     }
     
-    // Часть выше МРОТ - всегда льготные 15% для МСП (т.к. 15 < 15.1)
+    // Часть выше МРОТ (всегда льготные 15% для МСП, т.к. это меньше чем 15.1%)
+    // Примечание: льгота 15% для МСП не ограничена предельной базой, если она выгоднее (а она выгоднее)
     contributions += aboveMrotPart * 0.15;
   } else {
-    // Обычный тариф
-    if (cumulativeIncomeBefore + monthlySalary <= limit) {
-      contributions = monthlySalary * 0.3;
-    } else {
-      const beforeLimit = Math.max(0, limit - cumulativeIncomeBefore);
-      const afterLimit = Math.max(0, monthlySalary - beforeLimit);
-      contributions = (beforeLimit * 0.3) + (afterLimit * 0.151);
-    }
+    // Обычный тариф: 30% до лимита, 15.1% после
+    const beforeLimit = Math.max(0, Math.min(monthlySalary, limit - cumulativeIncomeBefore));
+    const afterLimit = Math.max(0, monthlySalary - beforeLimit);
+    contributions = (beforeLimit * 0.3) + (afterLimit * 0.151);
   }
 
   const accidentInsurance = monthlySalary * (accidentRate / 100);
