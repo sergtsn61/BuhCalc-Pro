@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useMemo } from 'react';
@@ -5,7 +6,6 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { useStore } from '@/lib/store';
 import { calculateTaxes } from '@/lib/tax-logic';
 import { cn } from '@/lib/utils';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { 
   BarChart, 
   Bar, 
@@ -67,7 +67,7 @@ export default function Dashboard() {
     };
   });
 
-  if (!isLoaded) return <div className="flex h-screen items-center justify-center">Loading BuhCalc Pro...</div>;
+  if (!isLoaded) return <div className="flex h-screen items-center justify-center">Загрузка BuhCalc Pro...</div>;
 
   const COLORS = ['#1F6AC0', '#30CAED', '#22C55E', '#EF4444'];
 
@@ -75,61 +75,61 @@ export default function Dashboard() {
     <AppLayout>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Выручка за период</CardTitle>
-            <Wallet className="h-5 w-5 text-primary" />
-          </CardHeader>
-          <CardContent>
+          <div className="p-6">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-muted-foreground uppercase">Выручка за период</h3>
+              <Wallet className="h-5 w-5 text-primary" />
+            </div>
             <div className="text-2xl font-bold">{stats?.revenue.toLocaleString()} ₽</div>
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
               <ArrowUpRight className="h-3 w-3 text-green-500" /> +12% к прошлому кварталу
             </p>
-          </CardContent>
+          </div>
         </Card>
         
         <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Налоги и взносы</CardTitle>
-            <ShieldCheck className="h-5 w-5 text-accent" />
-          </CardHeader>
-          <CardContent>
+          <div className="p-6">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-muted-foreground uppercase">Налоги и взносы</h3>
+              <ShieldCheck className="h-5 w-5 text-accent" />
+            </div>
             <div className="text-2xl font-bold">{stats?.tax.toLocaleString()} ₽</div>
             <Badge variant="secondary" className="mt-1 font-normal bg-accent/20 text-accent-foreground">
               {((stats?.tax || 0) / (stats?.revenue || 1) * 100).toFixed(1)}% эффективная ставка
             </Badge>
-          </CardContent>
+          </div>
         </Card>
 
         <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Чистая прибыль</CardTitle>
-            <TrendingUp className="h-5 w-5 text-green-500" />
-          </CardHeader>
-          <CardContent>
+          <div className="p-6">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-muted-foreground uppercase">Чистая прибыль</h3>
+              <TrendingUp className="h-5 w-5 text-green-500" />
+            </div>
             <div className="text-2xl font-bold text-green-600">{stats?.profit.toLocaleString()} ₽</div>
             <p className="text-xs text-muted-foreground mt-1 italic">После учета всех расходов</p>
-          </CardContent>
+          </div>
         </Card>
 
         <Card className="shadow-lg border-none bg-card hover:scale-[1.02] transition-transform duration-300">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Ближайший платеж</CardTitle>
-            <CalendarDays className="h-5 w-5 text-orange-400" />
-          </CardHeader>
-          <CardContent>
+          <div className="p-6">
+            <div className="flex flex-row items-center justify-between pb-2">
+              <h3 className="text-sm font-medium text-muted-foreground uppercase">Ближайший платеж</h3>
+              <CalendarDays className="h-5 w-5 text-orange-400" />
+            </div>
             <div className="text-2xl font-bold">28 Октября</div>
             <p className="text-xs text-muted-foreground mt-1 text-orange-600 font-medium">Осталось 5 дней</p>
-          </CardContent>
+          </div>
         </Card>
       </div>
 
       <div className="grid gap-6 mt-8 md:grid-cols-2">
-        <Card className="shadow-xl border-none">
-          <CardHeader>
-            <CardTitle className="text-lg font-bold">Динамика финансовых показателей</CardTitle>
-            <CardDescription>Сравнение выручки и прибыли по кварталам</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[350px]">
+        <div className="rounded-lg border bg-card text-card-foreground shadow-xl border-none">
+          <div className="flex flex-col space-y-1.5 p-6">
+            <h3 className="text-lg font-bold">Динамика финансовых показателей</h3>
+            <p className="text-sm text-muted-foreground">Сравнение выручки и прибыли по кварталам</p>
+          </div>
+          <div className="p-6 pt-0 h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
@@ -143,15 +143,15 @@ export default function Dashboard() {
                 <Bar dataKey="Налоги" fill="#EF4444" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card className="shadow-xl border-none">
-          <CardHeader>
-            <CardTitle className="text-lg font-bold">Структура налогов</CardTitle>
-            <CardDescription>Распределение по типам платежей за последний квартал</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[350px] flex items-center justify-center">
+        <div className="rounded-lg border bg-card text-card-foreground shadow-xl border-none">
+          <div className="flex flex-col space-y-1.5 p-6">
+            <h3 className="text-lg font-bold">Структура налогов</h3>
+            <p className="text-sm text-muted-foreground">Распределение по типам платежей за последний квартал</p>
+          </div>
+          <div className="p-6 pt-0 h-[350px] flex items-center justify-center">
              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -180,20 +180,20 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2"><div className="w-3 h-3 bg-accent rounded-full"></div><span className="text-xs">НДС</span></div>
                 <div className="flex items-center gap-2"><div className="w-3 h-3 bg-green-500 rounded-full"></div><span className="text-xs">Взносы</span></div>
              </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       <div className="mt-8">
-        <Card className="shadow-xl border-none">
-          <CardHeader className="flex flex-row items-center justify-between">
+        <div className="rounded-lg border bg-card text-card-foreground shadow-xl border-none">
+          <div className="flex flex-row items-center justify-between p-6">
             <div>
-              <CardTitle className="text-lg font-bold">Ближайшие события</CardTitle>
-              <CardDescription>Важные налоговые даты и напоминания</CardDescription>
+              <h3 className="text-lg font-bold">Ближайшие события</h3>
+              <p className="text-sm text-muted-foreground">Важные налоговые даты и напоминания</p>
             </div>
             <Badge variant="outline" className="border-accent text-accent">Календарь</Badge>
-          </CardHeader>
-          <CardContent>
+          </div>
+          <div className="p-6 pt-0">
             <div className="space-y-4">
               {[
                 { date: '25.10.2024', event: 'Сдача уведомления по УСН за 9 месяцев', priority: 'high' },
@@ -218,9 +218,15 @@ export default function Dashboard() {
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </AppLayout>
   );
 }
+
+const Card = ({ children, className }: { children: React.ReactNode, className?: string }) => (
+  <div className={cn("rounded-lg border bg-card text-card-foreground shadow-sm", className)}>
+    {children}
+  </div>
+);
