@@ -20,7 +20,7 @@ export interface PaymentScheduleItem {
   date: string;
   description: string;
   amount: number;
-  type: 'tax' | 'contribution' | 'advance';
+  type: 'tax' | 'contribution' | 'advance' | 'ndfl';
   status: 'upcoming' | 'overdue' | 'paid';
 }
 
@@ -61,4 +61,66 @@ export interface IPCalculationResult {
   
   effectiveRate: number;          // Реальный % нагрузки от дохода
   paymentSchedule: PaymentScheduleItem[];
+}
+
+// ООО УСН
+export interface OOOUSNCalculationInput {
+  taxSystem: 'usn-6' | 'usn-15';
+  year: number;
+  quarters: OOOQuarterData[];
+  isSmallBusiness: boolean;
+}
+
+export interface OOOQuarterData {
+  quarter: 1 | 2 | 3 | 4;
+  income: number;
+  expenses: number;
+  salaryFund: number;               // ФОТ за квартал
+  paidContributions: number;        // Уплаченные взносы
+  paidTaxAdvance: number;           // Уплаченные авансы
+}
+
+export interface OOOUSNResult {
+  // Налог УСН
+  totalIncome: number;
+  totalExpenses: number;
+  taxBase: number;
+  calculatedTax: number;
+  
+  // Зарплатные расходы
+  totalSalary: number;               // Общий ФОТ
+  totalNDFL: number;                  // НДФЛ с зарплат
+  totalContributions: number;         // Страховые взносы
+  totalSalaryExpenses: number;        // ФОТ + взносы
+  
+  // Вычеты
+  maxDeduction: number;               // Максимальный вычет (50%)
+  actualDeduction: number;
+  
+  // К уплате
+  usnTax: number;
+  minTax?: number;
+  useMinTax?: boolean;
+  
+  // Итого все платежи
+  totalPayments: number;              // УСН + взносы + НДФЛ
+  
+  // Авансы
+  quarterAdvances: QuarterAdvance[];
+  
+  // Эффективная нагрузка
+  effectiveRate: number;
+  totalTaxBurden: number;             // Все налоги и взносы
+  taxBurdenPercent: number;           // % от дохода
+  
+  paymentSchedule: PaymentScheduleItem[];
+}
+
+export interface QuarterAdvance {
+  quarter: 1 | 2 | 3 | 4;
+  cumulativeIncome: number;
+  cumulativeTax: number;
+  cumulativeDeduction: number;
+  cumulativePaidAdvance: number;
+  advanceToPay: number;
 }
